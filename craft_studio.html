@@ -335,6 +335,8 @@
     </nav>
 
     <div class="top-actions">
+      <button id="btnUndo" class="btn" onclick="undo()" title="Undo (Ctrl+Z)" disabled style="opacity:0.45;">↶ Undo</button>
+      <button id="btnRedo" class="btn" onclick="redo()" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled style="opacity:0.45;">↷ Redo</button>
       <button class="btn" onclick="exportProjectJSON()">Save JSON</button>
       <button class="btn" onclick="document.getElementById('importJsonInput').click()">Load JSON</button>
       <input id="importJsonInput" type="file" accept=".json" style="display:none" onchange="importProjectJSON(event)" />
@@ -416,6 +418,8 @@
           <div class="panel-title">
             <span>Selected Part Transform</span>
             <div style="display:flex;gap:4px;">
+              <button class="btn" style="padding:2px 6px;font-size:0.72rem;" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
+              <button class="btn" style="padding:2px 6px;font-size:0.72rem;" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
               <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="resetPartTransform()">Center</button>
               <button class="btn btn-danger" style="padding:2px 8px;font-size:0.72rem;" onclick="deleteSelected()">Delete</button>
             </div>
@@ -764,6 +768,70 @@
     let lastRenderedFaces = [];
     let currentGizmoHandles = [];
 
+    // Undo / Redo History Engine
+    let undoStack = [];
+    let redoStack = [];
+    let preActionSnapshot = null;
+
+    function getSceneSnapshot() {
+      return JSON.stringify({
+        parts: sceneParts,
+        sel: selectedIdx,
+        mode: document.getElementById('craftModeSelect') ? document.getElementById('craftModeSelect').value : 'wood'
+      });
+    }
+
+    function updateUndoRedoButtons() {
+      const uBtn = document.getElementById('btnUndo');
+      const rBtn = document.getElementById('btnRedo');
+      if (uBtn) {
+        uBtn.disabled = undoStack.length === 0;
+        uBtn.style.opacity = undoStack.length === 0 ? '0.45' : '1';
+      }
+      if (rBtn) {
+        rBtn.disabled = redoStack.length === 0;
+        rBtn.style.opacity = redoStack.length === 0 ? '0.45' : '1';
+      }
+    }
+
+    function recordUndoState(customPrevSnapshot = null) {
+      const snap = customPrevSnapshot || getSceneSnapshot();
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snap) return;
+      undoStack.push(snap);
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack = [];
+      updateUndoRedoButtons();
+    }
+
+    function applySnapshot(snapStr) {
+      try {
+        const data = JSON.parse(snapStr);
+        sceneParts = data.parts;
+        selectedIdx = Math.min(Math.max(0, data.sel || 0), sceneParts.length - 1);
+        if (data.mode && document.getElementById('craftModeSelect')) {
+          document.getElementById('craftModeSelect').value = data.mode;
+        }
+        refreshStudioUI();
+        updateUndoRedoButtons();
+      } catch (e) {}
+    }
+
+    function undo() {
+      if (undoStack.length === 0) return;
+      const currentSnap = getSceneSnapshot();
+      const prevSnap = undoStack.pop();
+      redoStack.push(currentSnap);
+      applySnapshot(prevSnap);
+    }
+
+    function redo() {
+      if (redoStack.length === 0) return;
+      const currentSnap = getSceneSnapshot();
+      const nextSnap = redoStack.pop();
+      undoStack.push(currentSnap);
+      applySnapshot(nextSnap);
+    }
+
     function setGizmoMode(mode) {
       gizmoMode = mode;
       ['move', 'rotate', 'scale'].forEach(m => {
@@ -780,6 +848,7 @@
     function resetPartTransform() {
       const p = sceneParts[selectedIdx];
       if (!p) return;
+      recordUndoState();
       p.x = 0; p.y = 0; p.z = 0;
       p.rx = 0; p.ry = 0; p.rz = 0;
       refreshStudioUI();
@@ -788,6 +857,7 @@
     function snapToGround() {
       const p = sceneParts[selectedIdx];
       if (!p) return;
+      recordUndoState();
       p.y = +(-8.5 + p.len / 2).toFixed(2);
       refreshStudioUI();
     }
@@ -842,7 +912,8 @@
       ]
     };
 
-    function loadPreset(key) {
+    function loadPreset(key, skipUndo = false) {
+      if (!skipUndo && sceneParts.length > 0) recordUndoState();
       sceneParts = JSON.parse(JSON.stringify(PRESETS[key] || PRESETS.reindeer));
       selectedIdx = 0;
       if (key === 'amigurumi') document.getElementById('craftModeSelect').value = 'crochet';
@@ -853,6 +924,7 @@
     }
 
     function addPrimitive(type) {
+      recordUndoState();
       const defaults = {
         cylinder: { name: 'New Log / Cylinder', type: 'cylinder', diam: 2.5, len: 5.0, bevel: 0, color: '#8a624a' },
         box:      { name: 'New Paper Box / Block', type: 'box', diam: 3.0, len: 3.5, bevel: 0, color: '#38bdf8' },
@@ -870,6 +942,7 @@
 
     function duplicateSelected() {
       if (!sceneParts[selectedIdx]) return;
+      recordUndoState();
       const copy = JSON.parse(JSON.stringify(sceneParts[selectedIdx]));
       copy.name += ' (Copy)';
       copy.x += 1.5;
@@ -880,14 +953,28 @@
 
     function deleteSelected() {
       if (sceneParts.length <= 1) return;
+      recordUndoState();
       sceneParts.splice(selectedIdx, 1);
       selectedIdx = Math.max(0, selectedIdx - 1);
       refreshStudioUI();
     }
 
+    let sliderUndoTimer = null;
+    let pendingSliderSnap = null;
+
     function updateSelectedProp(prop, val) {
       const p = sceneParts[selectedIdx];
       if (!p || (typeof val === 'number' && isNaN(val))) return;
+      if (!pendingSliderSnap) {
+        pendingSliderSnap = getSceneSnapshot();
+      }
+      clearTimeout(sliderUndoTimer);
+      sliderUndoTimer = setTimeout(() => {
+        if (pendingSliderSnap) {
+          recordUndoState(pendingSliderSnap);
+          pendingSliderSnap = null;
+        }
+      }, 400);
       p[prop] = val;
       if (prop === 'name') renderPartList();
       syncInspectorInputs();
@@ -1306,6 +1393,7 @@
       // 1. Check if clicking a 3D Gizmo Handle first
       const gHit = hitTestGizmo(mx, my);
       if (gHit) {
+        preActionSnapshot = getSceneSnapshot();
         activeGizmoAxis = gHit.id;
         draw3D();
         return;
@@ -1396,23 +1484,39 @@
     });
 
     studioCanvas.addEventListener('pointerup', () => {
+      if (activeGizmoAxis && preActionSnapshot && preActionSnapshot !== getSceneSnapshot()) {
+        recordUndoState(preActionSnapshot);
+      }
+      preActionSnapshot = null;
       isOrbiting = false;
       activeGizmoAxis = null;
       draw3D();
     });
 
-    // Keyboard shortcuts: W (Move), E (Rotate), R (Scale), Arrow keys (Nudge), Delete
+    // Keyboard shortcuts: Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo), W (Move), E (Rotate), R (Scale), Arrow keys (Nudge), Delete
     window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault();
+        redo();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       const p = sceneParts[selectedIdx];
       if (!p) return;
       if (e.key === 'w' || e.key === 'W') setGizmoMode('move');
       else if (e.key === 'e' || e.key === 'E') setGizmoMode('rotate');
       else if (e.key === 'r' || e.key === 'R') setGizmoMode('scale');
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); p.x = +(p.x - 0.25).toFixed(2); refreshStudioUI(); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); p.x = +(p.x + 0.25).toFixed(2); refreshStudioUI(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); p.y = +(p.y + 0.25).toFixed(2); refreshStudioUI(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); p.y = +(p.y - 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); recordUndoState(); p.x = +(p.x - 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); recordUndoState(); p.x = +(p.x + 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); recordUndoState(); p.y = +(p.y + 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); recordUndoState(); p.y = +(p.y - 0.25).toFixed(2); refreshStudioUI(); }
     });
     studioCanvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(7, Math.min(30, camZoom - e.deltaY * 0.012)); draw3D(); }, { passive: false });
 
@@ -2446,7 +2550,7 @@
 
     window.addEventListener('resize', draw3D);
     setGizmoMode('move');
-    loadPreset('reindeer');
+    loadPreset('reindeer', true);
     loadSampleMotif('reindeer');
     drawPaperStudio();
   </script>
