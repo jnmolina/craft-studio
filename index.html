@@ -592,9 +592,9 @@
 
           <div class="panel-title">
             <span>Add 3D Shape Primitive</span>
-            <button class="btn" style="padding:2px 8px;font-size:0.71rem;border-color:var(--primary);color:var(--primary);" onclick="document.getElementById('importObjInput').click()" title="Import any Wavefront .OBJ 3D model">📥 Load .OBJ</button>
+            <button class="btn" style="padding:2px 8px;font-size:0.71rem;border-color:var(--primary);color:var(--primary);" onclick="document.getElementById('importObjInput').click()" title="Import any Wavefront .OBJ or 3D Print .STL model">📥 Load .OBJ / .STL</button>
           </div>
-          <input id="importObjInput" type="file" accept=".obj" style="display:none" onchange="importOBJFile(event)" />
+          <input id="importObjInput" type="file" accept=".obj,.stl" style="display:none" onchange="import3DModelFile(event)" />
           <div class="shape-grid">
             <button class="btn" onclick="addPrimitive('cylinder')">+ Log / Cylinder</button>
             <button class="btn" onclick="addPrimitive('box')">+ Box / Cube</button>
@@ -637,8 +637,9 @@
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setGizmoMode('scale')" id="btnGizmoScale" title="Scale Gizmo (Shortcut: R)">⤢ Scale (R)</button>
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="snapToGround()" title="Drop part to ground">⬇ Drop</button>
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setCamera(-0.65, 0.25)">Reset Cam</button>
-              <button class="btn" style="padding:3px 8px;font-size:0.74rem;" onclick="document.getElementById('importObjInput').click()" title="Load a 3D .OBJ file into the scene">📥 Load .OBJ</button>
-              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportOBJ()" title="Export scene to .OBJ">📤 Export .OBJ</button>
+              <button class="btn" style="padding:3px 8px;font-size:0.74rem;" onclick="document.getElementById('importObjInput').click()" title="Load a 3D .OBJ or .STL file into the scene">📥 Load .OBJ/.STL</button>
+              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportOBJ()" title="Export scene to Wavefront .OBJ">📤 .OBJ</button>
+              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportSTL()" title="Export scene to 3D Printable .STL">📤 .STL</button>
             </div>
           </div>
 
@@ -1939,16 +1940,180 @@
       a.click();
     }
 
-    // Wavefront .OBJ File Importer: Parses v, f, o/g groups, auto-scales large/tiny models to craft workspace inches, and decimates ultra-dense meshes for smooth 60fps canvas rendering
-    function importOBJFile(e) {
+    // Export 3D Scene to ASCII .STL for 3D Printing & CAD
+    function exportSTL() {
+      let stl = 'solid CraftStudio_Model\n';
+      sceneParts.forEach((p, idx) => {
+        buildPartFaces(p, idx, 0).forEach(f => {
+          const v = f.verts;
+          if (v.length < 3) return;
+          const n = calcNormal(v);
+          // Fan-triangulate N-gon faces (quads/caps) into triangles for standard .STL
+          for (let k = 1; k < v.length - 1; k++) {
+            stl += `  facet normal ${n.x.toFixed(5)} ${n.y.toFixed(5)} ${n.z.toFixed(5)}\n    outer loop\n`;
+            stl += `      vertex ${v[0].x.toFixed(5)} ${v[0].y.toFixed(5)} ${v[0].z.toFixed(5)}\n`;
+            stl += `      vertex ${v[k].x.toFixed(5)} ${v[k].y.toFixed(5)} ${v[k].z.toFixed(5)}\n`;
+            stl += `      vertex ${v[k + 1].x.toFixed(5)} ${v[k + 1].y.toFixed(5)} ${v[k + 1].z.toFixed(5)}\n`;
+            stl += `    endloop\n  endfacet\n`;
+          }
+        });
+      });
+      stl += 'endsolid CraftStudio_Model\n';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([stl], { type: 'text/plain' }));
+      a.download = 'craftstudio_model.stl';
+      a.click();
+    }
+
+    // Unified 3D Model Importer (.OBJ & Binary/ASCII .STL)
+    function import3DModelFile(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        parseAndAddOBJ(ev.target.result, file.name.replace(/\.obj$/i, ''));
-        e.target.value = '';
-      };
-      reader.readAsText(file);
+      const baseName = file.name.replace(/\.(obj|stl)$/i, '');
+      const isSTL = /\.stl$/i.test(file.name);
+
+      if (isSTL) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          parseAndAddSTL(ev.target.result, baseName);
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          parseAndAddOBJ(ev.target.result, baseName);
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      }
+    }
+
+    // Parses both Binary .STL and ASCII .STL files, welds duplicate triangle vertices, auto-orients Z-up CAD exports, and normalizes to workspace inches
+    function parseAndAddSTL(arrayBuffer, defaultName = 'Imported_STL') {
+      const view = new DataView(arrayBuffer);
+      const byteLen = arrayBuffer.byteLength;
+      if (byteLen < 84) {
+        alert('Invalid or empty .STL file.');
+        return;
+      }
+
+      // Check if Binary STL: 80-byte header + 4-byte uint32 triangle count + 50 bytes per triangle
+      const triCountBin = view.getUint32(80, true);
+      const expectedBinSize = 84 + triCountBin * 50;
+      const isBinary = (expectedBinSize === byteLen) || (triCountBin > 0 && expectedBinSize <= byteLen && byteLen - expectedBinSize < 512);
+
+      const rawTriangles = []; // array of [[x1,y1,z1],[x2,y2,z2],[x3,y3,z3]]
+
+      if (isBinary) {
+        let offset = 84;
+        for (let i = 0; i < triCountBin; i++) {
+          if (offset + 50 > byteLen) break;
+          // Skip 12-byte normal (3 float32), read 3 vertices (9 float32)
+          const v1 = [view.getFloat32(offset + 12, true), view.getFloat32(offset + 16, true), view.getFloat32(offset + 20, true)];
+          const v2 = [view.getFloat32(offset + 24, true), view.getFloat32(offset + 28, true), view.getFloat32(offset + 32, true)];
+          const v3 = [view.getFloat32(offset + 36, true), view.getFloat32(offset + 40, true), view.getFloat32(offset + 44, true)];
+          rawTriangles.push([v1, v2, v3]);
+          offset += 50;
+        }
+      } else {
+        // ASCII STL fallback
+        const text = new TextDecoder('utf-8').decode(arrayBuffer);
+        const vertRegex = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/gi;
+        let match;
+        let triVerts = [];
+        while ((match = vertRegex.exec(text)) !== null) {
+          triVerts.push([parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3])]);
+          if (triVerts.length === 3) {
+            rawTriangles.push(triVerts);
+            triVerts = [];
+          }
+        }
+      }
+
+      if (rawTriangles.length === 0) {
+        alert('No valid triangles found in this .STL file.');
+        return;
+      }
+
+      // Decimate ultra-dense 3D-print STL meshes (e.g. 50,000+ triangles) down to ~1,800 triangles for smooth 60fps 2D Canvas shading
+      const maxTris = 1800;
+      const stride = rawTriangles.length > maxTris ? Math.ceil(rawTriangles.length / maxTris) : 1;
+
+      // Weld vertices and convert STL Z-up (standard 3D printing convention) to Y-up (3D viewer convention: X, Z, -Y)
+      const vertMap = new Map();
+      const uniqueVerts = [];
+      const faces = [];
+
+      for (let i = 0; i < rawTriangles.length; i += stride) {
+        const tri = rawTriangles[i];
+        const fIdxs = [];
+        for (let k = 0; k < 3; k++) {
+          // Convert Z-up CAD/Slicer coordinates (x, y, z) -> Y-up viewer coordinates (x, z, -y)
+          const vx = tri[k][0];
+          const vy = tri[k][2];
+          const vz = -tri[k][1];
+          if (isNaN(vx) || isNaN(vy) || isNaN(vz)) continue;
+          const key = `${vx.toFixed(3)},${vy.toFixed(3)},${vz.toFixed(3)}`;
+          let vIdx = vertMap.get(key);
+          if (vIdx === undefined) {
+            vIdx = uniqueVerts.length;
+            uniqueVerts.push([vx, vy, vz]);
+            vertMap.set(key, vIdx);
+          }
+          fIdxs.push(vIdx);
+        }
+        if (fIdxs.length === 3 && fIdxs[0] !== fIdxs[1] && fIdxs[1] !== fIdxs[2] && fIdxs[2] !== fIdxs[0]) {
+          faces.push(fIdxs);
+        }
+      }
+
+      if (uniqueVerts.length < 3 || faces.length === 0) return;
+
+      // Compute bounding box & normalize into [-0.5, +0.5] local coordinates
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (const [x, y, z] of uniqueVerts) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+
+      const rawW = Math.max(maxX - minX, maxZ - minZ) || 1;
+      const rawH = (maxY - minY) || 1;
+      const maxSpan = Math.max(rawW, rawH) || 1;
+      // Scale into comfortable ~6.5 inch craft workspace size
+      const scaleToInches = (maxSpan > 16 || maxSpan < 1.5) ? (6.5 / maxSpan) : 1.0;
+      const diamInches = +Math.max(0.5, rawW * scaleToInches).toFixed(2);
+      const lenInches = +Math.max(0.5, rawH * scaleToInches).toFixed(2);
+
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+      const normVerts = uniqueVerts.map(v => [
+        +((v[0] - cx) / rawW).toFixed(4),
+        +((v[1] - cy) / rawH).toFixed(4),
+        +((v[2] - cz) / rawW).toFixed(4)
+      ]);
+
+      recordUndoState();
+      const palette = ['#f472b6', '#fb923c', '#38bdf8', '#34d399', '#a78bfa', '#facc15'];
+      sceneParts.push({
+        name: defaultName.slice(0, 28),
+        type: 'mesh',
+        diam: diamInches,
+        len: lenInches,
+        bevel: 0,
+        x: 0,
+        y: 0,
+        z: 0,
+        rx: 0,
+        ry: 0,
+        rz: 0,
+        color: palette[sceneParts.length % palette.length],
+        meshVerts: normVerts,
+        meshFaces: faces
+      });
+      selectedIdx = sceneParts.length - 1;
+      refreshStudioUI();
     }
 
     function parseAndAddOBJ(objText, defaultName = 'Imported_OBJ') {
