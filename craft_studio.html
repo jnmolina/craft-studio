@@ -551,14 +551,34 @@
     <section id="tab3d" class="tab-panel active">
       <div class="studio-grid">
         <div class="panel-card">
-          <div class="panel-title"><span>Starter Craft Presets</span></div>
+          <div class="panel-title">
+            <span>Starter Craft Presets</span>
+            <button class="btn" style="padding:2px 8px;font-size:0.71rem;" onclick="loadPreset('blank')" title="Start fresh with a single shape">🧹 Clear</button>
+          </div>
           <div class="field">
             <select id="presetSelect" onchange="loadPreset(this.value)">
-              <option value="reindeer">🪵 Rustic Log Reindeer (Wood)</option>
-              <option value="paperfox">📄 Geometric Low-Poly Paper Fox</option>
-              <option value="amigurumi">🧶 Amigurumi Bear (Crochet)</option>
-              <option value="wiretree">➰ Twisted Wire Bonsai Tree</option>
-              <option value="snowman">⛄ Stacked Log / Yarn Snowman</option>
+              <optgroup label="✨ Blank / Single Shape Starters">
+                <option value="start_cube">🟦 Start with a Cube (Blank Scene)</option>
+                <option value="start_sphere">⚪ Start with a Sphere (Blank Scene)</option>
+                <option value="start_cylinder">🪵 Start with a Log / Cylinder</option>
+                <option value="blank">✨ Empty Blank Canvas</option>
+              </optgroup>
+              <optgroup label="🪵 Wood Craft Ideas (Pinterest Style)">
+                <option value="reindeer" selected>🦌 Rustic Log Reindeer</option>
+                <option value="birdhouse">🐦 Scrap Wood Birdhouse</option>
+                <option value="woodrobot">🤖 Wood Block Robot Buddy</option>
+                <option value="logstand">🕯️ Tiered Log Slice Candle Stand</option>
+              </optgroup>
+              <optgroup label="📄 Paper Craft Projects (Instructables Style)">
+                <option value="paperfox">🦊 Geometric Low-Poly Paper Fox</option>
+                <option value="paperlantern">🏮 Faceted Paper Star Lantern</option>
+                <option value="paperhouse">🏠 Papercraft Luminary Cottage</option>
+              </optgroup>
+              <optgroup label="🧶 Fiber & Wire Crafts">
+                <option value="amigurumi">🧸 Amigurumi Bear (Crochet)</option>
+                <option value="wiretree">➰ Twisted Wire Bonsai Tree</option>
+                <option value="snowman">⛄ Stacked Log / Yarn Snowman</option>
+              </optgroup>
             </select>
           </div>
 
@@ -620,7 +640,7 @@
           <canvas id="studioCanvas"></canvas>
 
           <div class="stage-overlay-bottom">
-            Click any shape to select • Drag RGB Gizmo handles (Red=X, Green=Y, Blue=Z) to Move/Rotate/Scale • Drag empty space to orbit
+            💡 Drag <b>Center White Hub</b> (or drag the selected shape itself!) to move freely across your current 2D view • Drag <b>R/G/B Arrows</b> for single axis • Drag empty background to orbit
           </div>
         </div>
 
@@ -764,6 +784,8 @@
               <span>Paper Shape Template (Unfolded Net)</span>
               <select id="paperShapeSelect" onchange="drawPaperStudio()">
                 <option value="box">📦 Rectangular Gift Box / Cube (6 Faces + 7 Tabs)</option>
+                <option value="house">🏠 Instructables Luminary House Net (Walls + Gable Roof)</option>
+                <option value="lantern">🏮 Faceted Paper Gem / Bipyramid Lantern Net</option>
                 <option value="pyramid">🔺 Triangular / Square Pyramid (Base + 4 Triangles)</option>
                 <option value="tetra">📐 Equilateral Tetrahedron (4 Triangles + 3 Tabs)</option>
                 <option value="prism">⛺ Triangular Prism / Roof Wedge (3 Rects + 2 Triangles)</option>
@@ -1129,6 +1151,16 @@
     }
 
     const PRESETS = {
+      start_cube: [
+        { name: 'Starter Cube / Block', type: 'box', diam: 4.0, len: 4.0, bevel: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, color: '#f472b6' }
+      ],
+      start_sphere: [
+        { name: 'Starter Sphere / Ball', type: 'sphere', diam: 4.5, len: 4.5, bevel: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, color: '#38bdf8' }
+      ],
+      start_cylinder: [
+        { name: 'Starter Wood Log / Cylinder', type: 'cylinder', diam: 3.5, len: 6.0, bevel: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, color: '#8a624a' }
+      ],
+      blank: [],
       reindeer: [
         { name: 'Body Log', type: 'cylinder', diam: 4.0, len: 9.0, bevel: 0, x: 0, y: 0, z: 0, rx: 90, ry: 0, rz: 0, color: '#7c5844' },
         { name: 'Head Log (45° Snout)', type: 'cylinder', diam: 3.0, len: 4.8, bevel: 40, x: 0, y: 6.2, z: 3.5, rx: 95, ry: 12, rz: 0, color: '#8a624a' },
@@ -1141,6 +1173,45 @@
         { name: 'Left Antler Twig', type: 'wire', diam: 0.35, len: 6.5, bevel: 0, x: 1.1, y: 10.2, z: 3.8, rx: -5, ry: 0, rz: -18, color: '#473023' },
         { name: 'Right Antler Twig', type: 'wire', diam: 0.35, len: 6.5, bevel: 0, x: -1.1, y: 10.2, z: 3.8, rx: -5, ry: 0, rz: 18, color: '#473023' },
         { name: 'Red Berry Nose', type: 'sphere', diam: 0.7, len: 0.7, bevel: 0, x: 0.4, y: 6.8, z: 5.7, rx: 0, ry: 0, rz: 0, color: '#dc2626' }
+      ],
+      birdhouse: [
+        { name: 'Base Platform Board', type: 'box', diam: 6.0, len: 0.75, bevel: 0, x: 0, y: -4.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#7c5844' },
+        { name: 'Cabin Box Body', type: 'box', diam: 4.8, len: 5.5, bevel: 0, x: 0, y: -1.1, z: 0, rx: 0, ry: 0, rz: 0, color: '#d9b57c' },
+        { name: 'Pitched Gable Roof', type: 'prism', diam: 5.8, len: 6.0, bevel: 0, x: 0, y: 3.1, z: 0, rx: 90, ry: 0, rz: 0, color: '#9a3412' },
+        { name: 'Front Perch Dowel', type: 'cylinder', diam: 0.45, len: 2.2, bevel: 0, x: 0, y: -2.0, z: 3.1, rx: 90, ry: 0, rz: 0, color: '#5c4033' },
+        { name: 'Entrance Hole Marker', type: 'cylinder', diam: 1.4, len: 0.3, bevel: 0, x: 0, y: -0.4, z: 2.45, rx: 90, ry: 0, rz: 0, color: '#1e293b' },
+        { name: 'Log Chimney', type: 'cylinder', diam: 1.1, len: 2.2, bevel: 30, x: 1.5, y: 4.5, z: -1.0, rx: 0, ry: 0, rz: 0, color: '#78350f' }
+      ],
+      woodrobot: [
+        { name: 'Scrap Block Torso', type: 'box', diam: 4.0, len: 4.8, bevel: 0, x: 0, y: -0.5, z: 0, rx: 0, ry: 0, rz: 0, color: '#c28e5c' },
+        { name: 'Cube Head Block', type: 'box', diam: 2.8, len: 2.8, bevel: 0, x: 0, y: 4.0, z: 0, rx: 0, ry: 10, rz: 0, color: '#e2c391' },
+        { name: 'Dowel Neck', type: 'cylinder', diam: 1.1, len: 1.2, bevel: 0, x: 0, y: 2.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#7c5844' },
+        { name: 'Left Dowel Eye', type: 'cylinder', diam: 0.7, len: 0.5, bevel: 0, x: 0.65, y: 4.3, z: 1.45, rx: 90, ry: 0, rz: 0, color: '#38bdf8' },
+        { name: 'Right Dowel Eye', type: 'cylinder', diam: 0.7, len: 0.5, bevel: 0, x: -0.65, y: 4.3, z: 1.45, rx: 90, ry: 0, rz: 0, color: '#38bdf8' },
+        { name: 'Top Wire Antenna', type: 'wire', diam: 0.3, len: 2.0, bevel: 0, x: 0, y: 6.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#f43f5e' },
+        { name: 'Left Block Leg', type: 'box', diam: 1.3, len: 3.8, bevel: 0, x: 1.1, y: -4.8, z: 0, rx: 0, ry: 0, rz: 0, color: '#8c6239' },
+        { name: 'Right Block Leg', type: 'box', diam: 1.3, len: 3.8, bevel: 0, x: -1.1, y: -4.8, z: 0, rx: 0, ry: 0, rz: 0, color: '#8c6239' },
+        { name: 'Left Dowel Arm', type: 'cylinder', diam: 1.0, len: 3.6, bevel: 0, x: 2.7, y: 0, z: 0, rx: 0, ry: 0, rz: -22, color: '#a16207' },
+        { name: 'Right Dowel Arm', type: 'cylinder', diam: 1.0, len: 3.6, bevel: 0, x: -2.7, y: 0, z: 0, rx: 0, ry: 0, rz: 22, color: '#a16207' }
+      ],
+      logstand: [
+        { name: 'Wide Base Log Cookie Slice', type: 'cylinder', diam: 7.5, len: 1.2, bevel: 0, x: 0, y: -5.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#8a624a' },
+        { name: 'Center Branch Pillar', type: 'cylinder', diam: 1.6, len: 5.5, bevel: 0, x: 0, y: -2.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#5c4033' },
+        { name: 'Mid Tier Log Slice', type: 'cylinder', diam: 5.2, len: 1.0, bevel: 0, x: 1.4, y: -1.8, z: 0.5, rx: 0, ry: 0, rz: 0, color: '#a37b5c' },
+        { name: 'Top Tier Log Slice', type: 'cylinder', diam: 4.0, len: 1.0, bevel: 0, x: 0, y: 1.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#c29b77' },
+        { name: 'Votive Candle', type: 'cylinder', diam: 1.8, len: 2.2, bevel: 0, x: 0, y: 2.8, z: 0, rx: 0, ry: 0, rz: 0, color: '#fef3c7' }
+      ],
+      paperlantern: [
+        { name: 'Upper Star Pyramid', type: 'pyramid', diam: 5.5, len: 4.5, bevel: 0, x: 0, y: 2.25, z: 0, rx: 0, ry: 45, rz: 0, color: '#fb923c' },
+        { name: 'Lower Star Pyramid', type: 'pyramid', diam: 5.5, len: 4.5, bevel: 0, x: 0, y: -2.25, z: 0, rx: 180, ry: 45, rz: 0, color: '#f472b6' },
+        { name: 'Equatorial Facet Belt', type: 'pyramid', diam: 5.5, len: 4.5, bevel: 0, x: 0, y: 2.25, z: 0, rx: 0, ry: 0, rz: 0, color: '#facc15' },
+        { name: 'Hanging Wire Loop', type: 'torus', diam: 1.2, len: 0.25, bevel: 0, x: 0, y: 5.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#fbbf24' }
+      ],
+      paperhouse: [
+        { name: 'Cardstock Cottage Walls', type: 'box', diam: 4.5, len: 4.2, bevel: 0, x: 0, y: -1.5, z: 0, rx: 0, ry: 0, rz: 0, color: '#fef3c7' },
+        { name: 'Folded Gable Roof Prism', type: 'prism', diam: 5.2, len: 5.0, bevel: 0, x: 0, y: 2.0, z: 0, rx: 90, ry: 0, rz: 0, color: '#f472b6' },
+        { name: 'Paper Chimney Tab', type: 'box', diam: 0.9, len: 1.8, bevel: 0, x: 1.3, y: 3.1, z: -0.8, rx: 0, ry: 0, rz: 0, color: '#fb923c' },
+        { name: 'Vellum Window Glow', type: 'box', diam: 1.4, len: 1.4, bevel: 0, x: 0, y: -1.2, z: 2.28, rx: 0, ry: 0, rz: 0, color: '#fde047' }
       ],
       paperfox: [
         { name: 'Torso Pyramid (Cardstock)', type: 'pyramid', diam: 5.0, len: 6.5, bevel: 0, x: 0, y: -1.5, z: 0, rx: 0, ry: 45, rz: 0, color: '#ea580c' },
@@ -1180,12 +1251,12 @@
 
     function loadPreset(key, skipUndo = false) {
       if (!skipUndo && sceneParts.length > 0) recordUndoState();
-      sceneParts = JSON.parse(JSON.stringify(PRESETS[key] || PRESETS.reindeer));
+      sceneParts = JSON.parse(JSON.stringify(PRESETS[key] !== undefined ? PRESETS[key] : PRESETS.reindeer));
       selectedIdx = 0;
       if (key === 'amigurumi') document.getElementById('craftModeSelect').value = 'crochet';
-      else if (key === 'paperfox') document.getElementById('craftModeSelect').value = 'papercraft';
+      else if (key === 'paperfox' || key === 'paperlantern' || key === 'paperhouse') document.getElementById('craftModeSelect').value = 'papercraft';
       else if (key === 'wiretree') document.getElementById('craftModeSelect').value = 'wire';
-      else if (key === 'reindeer') document.getElementById('craftModeSelect').value = 'wood';
+      else if (key === 'reindeer' || key === 'birdhouse' || key === 'woodrobot' || key === 'logstand') document.getElementById('craftModeSelect').value = 'wood';
       refreshStudioUI();
     }
 
@@ -1218,7 +1289,7 @@
     }
 
     function deleteSelected() {
-      if (sceneParts.length <= 1) return;
+      if (sceneParts.length === 0) return;
       recordUndoState();
       sceneParts.splice(selectedIdx, 1);
       selectedIdx = Math.max(0, selectedIdx - 1);
@@ -1600,20 +1671,25 @@
             y: pTip.y,
             r: 14,
             vecX: pTip.x - pOrigin.x,
-            vecY: pTip.y - pOrigin.y
+            vecY: pTip.y - pOrigin.y,
+            armLen
           });
         });
 
-        // Center free-drag handle (white/cyan hub)
+        // Center 2D View-Plane free-drag handle (larger interactive double-ring hub)
         const isCenterHot = hoveredGizmoAxis === 'center' || activeGizmoAxis === 'center';
         sctx.beginPath();
-        sctx.arc(pOrigin.x, pOrigin.y, isCenterHot ? 8 : 6, 0, Math.PI * 2);
-        sctx.fillStyle = isCenterHot ? '#38bdf8' : '#ffffff';
+        sctx.arc(pOrigin.x, pOrigin.y, isCenterHot ? 12 : 10, 0, Math.PI * 2);
+        sctx.fillStyle = isCenterHot ? '#f472b6' : '#ffffff';
         sctx.fill();
-        sctx.strokeStyle = '#0b0f19';
-        sctx.lineWidth = 1.8;
+        sctx.strokeStyle = '#0f172a';
+        sctx.lineWidth = 2.2;
         sctx.stroke();
-        currentGizmoHandles.push({ id: 'center', x: pOrigin.x, y: pOrigin.y, r: 11, vecX: 1, vecY: 0 });
+        sctx.beginPath();
+        sctx.arc(pOrigin.x, pOrigin.y, 4, 0, Math.PI * 2);
+        sctx.fillStyle = isCenterHot ? '#ffffff' : '#f472b6';
+        sctx.fill();
+        currentGizmoHandles.push({ id: 'center', x: pOrigin.x, y: pOrigin.y, r: 16, vecX: 1, vecY: 0 });
       }
 
       sctx.restore();
@@ -1648,6 +1724,27 @@
       return -1;
     }
 
+    // Converts a 2D screen pixel delta (dx, dy) into an exact 3D world-space translation parallel to the user's current 2D view plane!
+    function screenDeltaToWorld(dx, dy, refPt = { x: 0, y: 0, z: 0 }) {
+      // Forward camera transform is: p1 = Ry(camRotY) * p; p2 = Rx(camRotX) * p1
+      // Screen X projects along camera-right; Screen Y projects along -camera-up.
+      // Inverse transform from camera-space delta (dCamX, dCamY, 0) back to world space:
+      // First undo Rx(camRotX) -> rotate by -camRotX around X:
+      //   p1 = (dCamX, dCamY * cos(camRotX), -dCamY * sin(camRotX))
+      // Next undo Ry(camRotY) -> rotate by -camRotY around Y:
+      //   world.x = p1.x * cos(-camRotY) + p1.z * sin(-camRotY)
+      //   world.y = p1.y
+      //   world.z = -p1.x * sin(-camRotY) + p1.z * cos(-camRotY)
+      let p = rotPt(refPt, 0, camRotY, 0);
+      p = rotPt(p, camRotX, 0, 0);
+      const pixelScale = (46 / (44 - p.z)) * camZoom;
+      const dCamX = dx / pixelScale;
+      const dCamY = -dy / pixelScale; // screen Y is inverted relative to 3D Y
+
+      const p1 = rotPt({ x: dCamX, y: dCamY, z: 0 }, -camRotX, 0, 0);
+      return rotPt(p1, 0, -camRotY, 0);
+    }
+
     studioCanvas.addEventListener('pointerdown', e => {
       const rect = studioCanvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
@@ -1665,15 +1762,23 @@
         return;
       }
 
-      // 2. Check if clicking any 3D Shape in the scene to select it
+      // 2. Check if clicking any 3D Shape in the scene
       const clickedPart = hitTestPart(mx, my);
-      if (clickedPart !== -1 && clickedPart !== selectedIdx) {
-        selectedIdx = clickedPart;
-        refreshStudioUI();
+      if (clickedPart !== -1) {
+        if (clickedPart !== selectedIdx) {
+          selectedIdx = clickedPart;
+          refreshStudioUI();
+        }
+        // In Move mode, dragging directly on the selected shape moves it across your 2D view plane!
+        if (gizmoMode === 'move') {
+          preActionSnapshot = getSceneSnapshot();
+          activeGizmoAxis = 'center';
+          studioCanvas.style.cursor = 'move';
+        }
         return;
       }
 
-      // 3. Otherwise orbit camera
+      // 3. Otherwise orbit camera when dragging empty background
       isOrbiting = true;
     });
 
@@ -1691,25 +1796,28 @@
         prevMY = e.clientY;
 
         if (activeGizmoAxis === 'center') {
-          // Free screen-plane move or uniform scale
+          // Free 2D View-Plane Move (locked 1:1 to mouse cursor across current camera angle!) or Uniform Scale
           if (gizmoMode === 'scale') {
             const delta = (dx - dy) * 0.03;
             p.diam = +Math.max(0.2, p.diam + delta).toFixed(2);
             p.len = +Math.max(0.2, p.len + delta).toFixed(2);
+          } else if (gizmoMode === 'rotate') {
+            p.ry = Math.round(p.ry + dx * 0.7);
+            p.rx = Math.round(p.rx + dy * 0.7);
           } else {
-            const cosY = Math.cos(-camRotY), sinY = Math.sin(-camRotY);
-            p.x = +(p.x + (dx * cosY) * 0.04).toFixed(2);
-            p.z = +(p.z + (dx * sinY) * 0.04).toFixed(2);
-            p.y = +(p.y - dy * 0.04).toFixed(2);
+            const wDelta = screenDeltaToWorld(dx, dy, { x: p.x, y: p.y, z: p.z });
+            p.x = +(p.x + wDelta.x).toFixed(2);
+            p.y = +(p.y + wDelta.y).toFixed(2);
+            p.z = +(p.z + wDelta.z).toFixed(2);
           }
         } else if (handle) {
-          // Project mouse delta onto the 2D screen vector of the 3D axis
-          const len = Math.hypot(handle.vecX, handle.vecY) || 1;
-          const projDelta = (dx * handle.vecX + dy * handle.vecY) / len;
+          // Single-Axis Move / Rotate / Scale using exact projected pixel length of that 3D axis
+          const axisScreenLen = Math.hypot(handle.vecX, handle.vecY) || 1;
+          const projPixels = (dx * handle.vecX + dy * handle.vecY) / axisScreenLen;
+          const worldPerPixel = (handle.armLen || 3.0) / axisScreenLen;
 
           if (gizmoMode === 'move') {
-            const step = projDelta * 0.045;
-            p[activeGizmoAxis] = +(p[activeGizmoAxis] + step).toFixed(2);
+            p[activeGizmoAxis] = +(p[activeGizmoAxis] + projPixels * worldPerPixel).toFixed(2);
           } else if (gizmoMode === 'rotate') {
             const rotProp = activeGizmoAxis === 'x' ? 'rx' : (activeGizmoAxis === 'y' ? 'ry' : 'rz');
             let nextAngle = Math.round(p[rotProp] + (dx - dy) * 0.8);
@@ -1717,10 +1825,10 @@
             if (nextAngle < -180) nextAngle += 360;
             p[rotProp] = nextAngle;
           } else if (gizmoMode === 'scale') {
-            const step = projDelta * 0.04;
+            const step = projPixels * worldPerPixel;
             if (activeGizmoAxis === 'x') p.diam = +Math.max(0.2, p.diam + step).toFixed(2);
             else if (activeGizmoAxis === 'y') p.len = +Math.max(0.2, p.len + step).toFixed(2);
-            else if (activeGizmoAxis === 'z') p.bevel = Math.max(-60, Math.min(60, Math.round((p.bevel || 0) + projDelta * 0.4)));
+            else if (activeGizmoAxis === 'z') p.bevel = Math.max(-60, Math.min(60, Math.round((p.bevel || 0) + projPixels * 0.4)));
           }
         }
         syncInspectorInputs();
@@ -2300,6 +2408,90 @@
           steps.push('2. Cut along all solid black outer lines, including the trapezoid glue tabs.');
           steps.push('3. Score along all blue dash-dot lines with a bone folder or butter knife back.');
           steps.push('4. Fold all 4 walls and tabs inward 90° (Valley Folds) and glue tabs to inside walls.');
+        } else if (shape === 'house') {
+          // Instructables Luminary Paper House Net (4 walls + 2 Gable Triangles + 2 Roof Slopes + Window cutouts)
+          const ox = 145, oy = 120;
+          const wWall = W * 0.85, hWall = H * 0.8, roofH = W * 0.55;
+          for (let i = 0; i < 4; i++) {
+            const wx = ox + i * wWall;
+            ppctx.fillStyle = '#fef3c7';
+            ppctx.fillRect(wx, oy, wWall, hWall);
+            ppctx.strokeStyle = '#0f172a';
+            ppctx.lineWidth = 1.7;
+            ppctx.strokeRect(wx, oy, wWall, hWall);
+            if (i > 0) drawCreaseLine(ppctx, wx, oy, wx, oy + hWall, 'valley');
+            // Cute window or door cutout on alternating walls
+            ppctx.fillStyle = '#fde047';
+            if (i % 2 === 0) {
+              ppctx.fillRect(wx + wWall * 0.3, oy + hWall * 0.28, wWall * 0.4, hWall * 0.35);
+              ppctx.strokeRect(wx + wWall * 0.3, oy + hWall * 0.28, wWall * 0.4, hWall * 0.35);
+            } else {
+              ppctx.fillRect(wx + wWall * 0.32, oy + hWall * 0.42, wWall * 0.36, hWall * 0.58);
+              ppctx.strokeRect(wx + wWall * 0.32, oy + hWall * 0.42, wWall * 0.36, hWall * 0.58);
+            }
+            // Gable roof triangles on walls 0 & 2; rectangular roof flaps on walls 1 & 3
+            if (i % 2 === 0) {
+              ppctx.fillStyle = '#fed7aa';
+              ppctx.beginPath();
+              ppctx.moveTo(wx, oy);
+              ppctx.lineTo(wx + wWall / 2, oy - roofH);
+              ppctx.lineTo(wx + wWall, oy);
+              ppctx.closePath();
+              ppctx.fill();
+              drawCreaseLine(ppctx, wx, oy, wx + wWall / 2, oy - roofH, 'cut');
+              drawCreaseLine(ppctx, wx + wWall / 2, oy - roofH, wx + wWall, oy, 'cut');
+              drawCreaseLine(ppctx, wx, oy, wx + wWall, oy, 'valley');
+            } else {
+              ppctx.fillStyle = '#f9a8d4';
+              ppctx.fillRect(wx, oy - roofH * 1.15, wWall, roofH * 1.15);
+              ppctx.strokeRect(wx, oy - roofH * 1.15, wWall, roofH * 1.15);
+              drawCreaseLine(ppctx, wx, oy, wx + wWall, oy, 'valley');
+            }
+          }
+          if (withTabs) drawGlueTab(ppctx, ox + 4 * wWall, oy, ox + 4 * wWall, oy + hWall, -1, 10);
+          steps.push(`🏠 INSTRUCTABLES LUMINARY PAPER HOUSE NET (${pw}" W × ${ph}" H):`);
+          steps.push('1. Cut out the 4 connected cottage walls, gable roof peaks, and window openings (glue vellum/tissue paper behind windows for LED tealight glow!).');
+          steps.push('2. Score the 3 vertical wall seams and the horizontal roof eaves line (Valley Folds).');
+          steps.push('3. Fold into a 4-walled cottage and glue the roof flaps over the triangular gables.');
+        } else if (shape === 'lantern') {
+          // Instructables Faceted Bipyramid Gem / Star Lantern Net (4 upper + 4 lower diamond triangles connected along equator)
+          const ox = 150, oy = 135;
+          const wTri = W * 0.85, hTri = H * 0.72;
+          for (let i = 0; i < 5; i++) {
+            const x0 = ox + i * wTri;
+            if (i < 4) {
+              // Upper pyramid triangle
+              ppctx.fillStyle = i % 2 === 0 ? '#fed7aa' : '#fbcfe8';
+              ppctx.beginPath();
+              ppctx.moveTo(x0, oy);
+              ppctx.lineTo(x0 + wTri / 2, oy - hTri);
+              ppctx.lineTo(x0 + wTri, oy);
+              ppctx.closePath();
+              ppctx.fill();
+              drawCreaseLine(ppctx, x0, oy, x0 + wTri / 2, oy - hTri, i === 0 ? 'cut' : 'mountain');
+              drawCreaseLine(ppctx, x0 + wTri / 2, oy - hTri, x0 + wTri, oy, 'cut');
+              // Lower pyramid triangle
+              ppctx.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#fde68a';
+              ppctx.beginPath();
+              ppctx.moveTo(x0, oy);
+              ppctx.lineTo(x0 + wTri / 2, oy + hTri);
+              ppctx.lineTo(x0 + wTri, oy);
+              ppctx.closePath();
+              ppctx.fill();
+              drawCreaseLine(ppctx, x0, oy, x0 + wTri / 2, oy + hTri, i === 0 ? 'cut' : 'mountain');
+              drawCreaseLine(ppctx, x0 + wTri / 2, oy + hTri, x0 + wTri, oy, 'cut');
+              // Equatorial valley crease
+              drawCreaseLine(ppctx, x0, oy, x0 + wTri, oy, 'valley');
+              if (withTabs) {
+                drawGlueTab(ppctx, x0 + wTri / 2, oy - hTri, x0 + wTri, oy, -1, 7);
+                drawGlueTab(ppctx, x0 + wTri, oy, x0 + wTri / 2, oy + hTri, -1, 7);
+              }
+            }
+          }
+          steps.push(`🏮 INSTRUCTABLES FACETED PAPER GEM / STAR LANTERN NET (Ø ${pw}" × ${ph * 2}" H):`);
+          steps.push('1. Cut the 8-triangle diamond strip along the outer zigzag perimeter and glue flaps.');
+          steps.push('2. Score the center horizontal equator line and diagonal facet seams.');
+          steps.push('3. Bring the two ends around to form a 3D faceted diamond lantern (leave top tip slightly open to thread an LED string light!).');
         } else if (shape === 'pyramid') {
           // Square base + 4 star triangles unfolding outward
           const cx = 310, cy = 135;
