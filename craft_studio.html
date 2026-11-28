@@ -916,32 +916,37 @@
 
           <div class="panel-title"><span>3. Level of Detail (LOD) & Stylization</span></div>
           <div class="field">
-            <span>LOD Preset (Stylized Flat → Photoreal Detailed)</span>
+            <span>LOD Preset (Stylized Flat → Ultra-Detailed Photo)</span>
             <select id="lodPresetSelect" onchange="applyLODPreset(this.value)">
-              <option value="minimal">LOD 1 — Minimal Folk / Posterized (24 sts, 4 colors, High Smooth)</option>
-              <option value="stylized" selected>LOD 2 — Stylized Craft / Balanced (38 sts, 6 colors, Med Smooth)</option>
-              <option value="detailed">LOD 3 — Detailed Illustration (56 sts, 10 colors, Low Smooth)</option>
-              <option value="ultra">LOD 4 — Fine Art / Micro-Stitch (76 sts, 16 colors, Sharp)</option>
+              <option value="minimal">LOD 1 — Minimal Folk / Posterized (24 sts, 5 colors, Smooth 3)</option>
+              <option value="stylized">LOD 2 — Stylized Craft / Balanced (42 sts, 8 colors, Smooth 1)</option>
+              <option value="detailed" selected>LOD 3 — Detailed Illustration (64 sts, 14 colors, Sharp 0)</option>
+              <option value="ultra">LOD 4 — Fine Art Stitch (90 sts, 20 colors, Sharp 0)</option>
+              <option value="photohd">LOD 5 — Ultra-HD Photo Detail (120 sts, 28 colors, Sharp 0)</option>
               <option value="custom">Custom Sliders Below</option>
             </select>
           </div>
 
           <div class="field-grid">
             <div class="field">
-              <span>Resolution (<span id="lblGridW">38</span>)</span>
-              <input id="inpGridW" type="range" min="16" max="88" value="38" oninput="document.getElementById('lblGridW').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+              <span>Resolution (<span id="lblGridW">64</span>)</span>
+              <input id="inpGridW" type="range" min="16" max="140" value="64" oninput="document.getElementById('lblGridW').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
             </div>
             <div class="field">
-              <span>Palette Size (<span id="lblMaxColors">6</span>)</span>
-              <input id="inpMaxColors" type="range" min="2" max="18" value="6" oninput="document.getElementById('lblMaxColors').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+              <span>Palette Size (<span id="lblMaxColors">14</span>)</span>
+              <input id="inpMaxColors" type="range" min="2" max="32" value="14" oninput="document.getElementById('lblMaxColors').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
             </div>
           </div>
 
           <div class="field">
-            <span>Stylize / Region Smoothing (<span id="lblSmooth">2</span> passes)</span>
-            <input id="inpSmooth" type="range" min="0" max="5" value="2" oninput="document.getElementById('lblSmooth').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+            <span>Stylize / Region Smoothing (<span id="lblSmooth">0</span> passes)</span>
+            <input id="inpSmooth" type="range" min="0" max="5" value="0" oninput="document.getElementById('lblSmooth').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
           </div>
 
+          <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input id="chkTrueColors" type="checkbox" checked onchange="generatePattern()" />
+            <span>🎯 True Image Colors (Exact Image RGB + Closest DMC Match)</span>
+          </div>
           <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
             <input id="chkSymbols" type="checkbox" checked onchange="generatePattern()" />
             <span>Show Stitch Symbols / Paint Numbers</span>
@@ -3004,10 +3009,11 @@
       const gw = document.getElementById('inpGridW');
       const mc = document.getElementById('inpMaxColors');
       const sm = document.getElementById('inpSmooth');
-      if (preset === 'minimal') { gw.value = 24; mc.value = 4; sm.value = 4; }
-      else if (preset === 'stylized') { gw.value = 38; mc.value = 6; sm.value = 2; }
-      else if (preset === 'detailed') { gw.value = 56; mc.value = 10; sm.value = 1; }
-      else if (preset === 'ultra') { gw.value = 76; mc.value = 16; sm.value = 0; }
+      if (preset === 'minimal') { gw.value = 24; mc.value = 5; sm.value = 3; }
+      else if (preset === 'stylized') { gw.value = 42; mc.value = 8; sm.value = 1; }
+      else if (preset === 'detailed') { gw.value = 64; mc.value = 14; sm.value = 0; }
+      else if (preset === 'ultra') { gw.value = 90; mc.value = 20; sm.value = 0; }
+      else if (preset === 'photohd') { gw.value = 120; mc.value = 28; sm.value = 0; }
       else return;
       document.getElementById('lblGridW').textContent = gw.value;
       document.getElementById('lblMaxColors').textContent = mc.value;
@@ -3080,9 +3086,10 @@
       reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          const scale = Math.min(220 / img.width, 220 / img.height, 1);
-          sourceImageCanvas.width = Math.max(16, Math.round(img.width * scale));
-          sourceImageCanvas.height = Math.max(16, Math.round(img.height * scale));
+          // High-resolution source sampling (up to 512px) so fine details and accent colors are preserved
+          const scale = Math.min(512 / img.width, 512 / img.height, 1);
+          sourceImageCanvas.width = Math.max(24, Math.round(img.width * scale));
+          sourceImageCanvas.height = Math.max(24, Math.round(img.height * scale));
           const ctx = sourceImageCanvas.getContext('2d');
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, sourceImageCanvas.width, sourceImageCanvas.height);
           ctx.drawImage(img, 0, 0, sourceImageCanvas.width, sourceImageCanvas.height);
@@ -3198,59 +3205,198 @@
       else showSwatchInConverter(selectedSwatch);
     }
 
-    // Majority-filter spatial smoothing pass for LOD stylization (merges noisy speckles into clean craft regions)
+    // Edge-Preserving Spatial Smoothing Pass: only smooths isolated single-pixel speckles while preserving high-contrast edges & fine details!
     function smoothGridPass(grid, w, h) {
       const next = [];
       for (let y = 0; y < h; y++) {
         const row = [];
         for (let x = 0; x < w; x++) {
+          const centerSw = grid[y][x];
           const counts = new Map();
-          let bestSw = grid[y][x], bestCnt = 0;
+          const swById = new Map();
+          let sameNeighbors = 0;
+          let bestSw = centerSw, bestCnt = 0;
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
               const ny = y + dy, nx = x + dx;
               if (ny >= 0 && ny < h && nx >= 0 && nx < w) {
                 const sw = grid[ny][nx];
+                if ((dx !== 0 || dy !== 0) && sw.id === centerSw.id) sameNeighbors++;
                 const weight = (dx === 0 && dy === 0) ? 2 : 1;
                 const c = (counts.get(sw.id) || 0) + weight;
                 counts.set(sw.id, c);
+                swById.set(sw.id, sw);
                 if (c > bestCnt) { bestCnt = c; bestSw = sw; }
               }
             }
           }
-          row.push(bestSw);
+          // Preserve fine 1px lines/features if at least 2 neighbors share this color and contrast is high
+          if (sameNeighbors >= 2 && deltaE76(centerSw.lab, bestSw.lab) > 22) {
+            row.push(centerSw);
+          } else {
+            row.push(bestSw);
+          }
         }
         next.push(row);
       }
       return next;
     }
 
+    const STITCH_SYMBOLS = ['■','●','♥','▲','★','◆','✚','×','✿','◈','◉','☀','♣','♠','✦','⬟','▣','○','◇','☆','✾','❁','▼','◐','❖','☘','♒','≈','╬','⬡','⎔','⬢'];
+
+    // Diversity-Preserving Perceptual CIE L*a*b* Image Palette Extractor (K-Means++ / Max-Min Diversity)
+    // Fixes the issue where large backgrounds hog all color slots and small accent details (eyes, flowers, shading) get lost!
+    function extractAdaptivePalette(imgData, maxColors, useTrueImageColors) {
+      // 1. Bucket image pixels into 12-bit RGB bins (16x16x16 = 4096 bins) to find all unique color candidates fast
+      const bins = new Map();
+      const totalPx = imgData.length / 4;
+      for (let i = 0; i < imgData.length; i += 4) {
+        const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        let bObj = bins.get(key);
+        if (!bObj) {
+          bObj = { rSum: 0, gSum: 0, bSum: 0, count: 0 };
+          bins.set(key, bObj);
+        }
+        bObj.rSum += r; bObj.gSum += g; bObj.bSum += b; bObj.count++;
+      }
+
+      const candidates = [...bins.values()].map(b => {
+        const r = Math.round(b.rSum / b.count);
+        const g = Math.round(b.gSum / b.count);
+        const bl = Math.round(b.bSum / b.count);
+        return { r, g, b: bl, count: b.count, lab: rgbToLab(r, g, bl) };
+      }).sort((a, b) => b.count - a.count);
+
+      if (candidates.length === 0) return UNIVERSAL_SWATCHES.slice(0, maxColors);
+
+      // 2. Diversity-aware greedy selection: pick dominant colors first, then ensure high-contrast accent colors are included
+      const chosen = [candidates[0]];
+      // Adaptive minimum perceptual distance (Delta-E) shrinks if user asks for more colors
+      let minDE = Math.max(5.5, 26 - maxColors * 0.65);
+
+      while (chosen.length < maxColors && chosen.length < candidates.length) {
+        let bestCand = null;
+        let bestScore = -1;
+
+        for (const c of candidates) {
+          let nearestDE = Infinity;
+          for (const ch of chosen) {
+            const de = deltaE76(c.lab, ch.lab);
+            if (de < nearestDE) nearestDE = de;
+          }
+          if (nearestDE < 2.0) continue; // already represented
+          // Score balances pixel frequency (log-weighted so small details aren't crushed) and perceptual distinctiveness (nearestDE)
+          const freqWeight = Math.pow(c.count / totalPx, 0.38);
+          const diversityBonus = nearestDE >= minDE ? nearestDE * 1.4 : nearestDE * 0.35;
+          const score = freqWeight * diversityBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            bestCand = c;
+          }
+        }
+        if (!bestCand) break;
+        chosen.push(bestCand);
+        minDE *= 0.92;
+      }
+
+      // 3. One pass of CIE Lab centroid refinement (K-Means update step) so cluster colors are super crisp
+      const clusters = chosen.map(c => ({ rSum: 0, gSum: 0, bSum: 0, count: 0, center: c }));
+      for (const cand of candidates) {
+        let bestIdx = 0, bestDE = Infinity;
+        for (let i = 0; i < clusters.length; i++) {
+          const de = deltaE76(cand.lab, clusters[i].center.lab);
+          if (de < bestDE) { bestDE = de; bestIdx = i; }
+        }
+        clusters[bestIdx].rSum += cand.r * cand.count;
+        clusters[bestIdx].gSum += cand.g * cand.count;
+        clusters[bestIdx].bSum += cand.b * cand.count;
+        clusters[bestIdx].count += cand.count;
+      }
+
+      // 4. Map each refined cluster to either True Image RGB + Closest DMC Metadata, or Strict DMC Swatch
+      const finalPalette = [];
+      const usedDmcIds = new Set();
+
+      clusters.filter(cl => cl.count > 0).forEach((cl, idx) => {
+        const r = Math.round(cl.rSum / cl.count);
+        const g = Math.round(cl.gSum / cl.count);
+        const b = Math.round(cl.bSum / cl.count);
+        const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const ranked = rankSwatchesByLab(r, g, b);
+        const closestDMC = ranked[0].sw;
+        const deScore = ranked[0].de;
+
+        if (useTrueImageColors) {
+          // Keep the image's exact true color while attaching the closest DMC/Anchor/Paint reference!
+          finalPalette.push({
+            ...closestDMC,
+            id: idx + 1,
+            baseDmcId: closestDMC.id,
+            hex,
+            r, g, b,
+            lab: rgbToLab(r, g, b),
+            sym: STITCH_SYMBOLS[idx % STITCH_SYMBOLS.length],
+            deScore
+          });
+        } else {
+          // Strict DMC catalog mode: pick closest unused DMC thread so distinct clusters don't collapse into 1 thread
+          const pick = ranked.find(rk => !usedDmcIds.has(rk.sw.id)) || ranked[0];
+          usedDmcIds.add(pick.sw.id);
+          finalPalette.push({
+            ...pick.sw,
+            deScore: pick.de
+          });
+        }
+      });
+
+      return finalPalette.length > 0 ? finalPalette : UNIVERSAL_SWATCHES.slice(0, maxColors);
+    }
+
+    // Box-filter area-averaging downsampler (prevents moiré and color aliasing when downsampling high-res photos to stitch grids)
+    function areaDownsampleImage(srcCanvas, targetW, targetH) {
+      const sw = srcCanvas.width, sh = srcCanvas.height;
+      const srcData = srcCanvas.getContext('2d').getImageData(0, 0, sw, sh).data;
+      const out = new Uint8ClampedArray(targetW * targetH * 4);
+      const xRatio = sw / targetW, yRatio = sh / targetH;
+
+      for (let ty = 0; ty < targetH; ty++) {
+        const y0 = Math.floor(ty * yRatio), y1 = Math.max(y0 + 1, Math.min(sh, Math.ceil((ty + 1) * yRatio)));
+        for (let tx = 0; tx < targetW; tx++) {
+          const x0 = Math.floor(tx * xRatio), x1 = Math.max(x0 + 1, Math.min(sw, Math.ceil((tx + 1) * xRatio)));
+          let rS = 0, gS = 0, bS = 0, cnt = 0;
+          for (let sy = y0; sy < y1; sy++) {
+            for (let sx = x0; sx < x1; sx++) {
+              const i = (sy * sw + sx) * 4;
+              rS += srcData[i]; gS += srcData[i + 1]; bS += srcData[i + 2]; cnt++;
+            }
+          }
+          const oi = (ty * targetW + tx) * 4;
+          out[oi] = Math.round(rS / cnt);
+          out[oi + 1] = Math.round(gS / cnt);
+          out[oi + 2] = Math.round(bS / cnt);
+          out[oi + 3] = 255;
+        }
+      }
+      return out;
+    }
+
     function generatePattern() {
       if (!sourceImageCanvas.width) return;
       const craftType = document.getElementById('patternCraftType').value;
       const brandMode = document.getElementById('swatchBrandSelect').value;
-      const gridW = parseInt(document.getElementById('inpGridW').value, 10) || 38;
-      const maxColors = parseInt(document.getElementById('inpMaxColors').value, 10) || 6;
+      const gridW = parseInt(document.getElementById('inpGridW').value, 10) || 64;
+      const maxColors = parseInt(document.getElementById('inpMaxColors').value, 10) || 14;
       const smoothPasses = parseInt(document.getElementById('inpSmooth').value, 10) || 0;
+      const useTrueColors = document.getElementById('chkTrueColors') ? document.getElementById('chkTrueColors').checked : true;
       const showSymbols = document.getElementById('chkSymbols').checked;
       const showBoldGrid = document.getElementById('chkGridLines').checked;
 
       const aspectCorrection = craftType === 'knitting' ? 1.2 : 1.0;
       const gridH = Math.max(12, Math.round((sourceImageCanvas.height / sourceImageCanvas.width) * gridW * aspectCorrection));
 
-      const tmp = document.createElement('canvas');
-      tmp.width = gridW; tmp.height = gridH;
-      const tctx = tmp.getContext('2d');
-      tctx.drawImage(sourceImageCanvas, 0, 0, gridW, gridH);
-      const imgData = tctx.getImageData(0, 0, gridW, gridH).data;
-
-      const freqMap = new Map();
-      for (let i = 0; i < imgData.length; i += 4) {
-        const sw = nearestSwatch(imgData[i], imgData[i + 1], imgData[i + 2], UNIVERSAL_SWATCHES);
-        freqMap.set(sw.id, (freqMap.get(sw.id) || 0) + 1);
-      }
-      const topIds = [...freqMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, maxColors).map(e => e[0]);
-      const activePalette = UNIVERSAL_SWATCHES.filter(c => topIds.includes(c.id));
+      const imgData = areaDownsampleImage(sourceImageCanvas, gridW, gridH);
+      const activePalette = extractAdaptivePalette(imgData, maxColors, useTrueColors);
 
       let grid = [];
       for (let y = 0; y < gridH; y++) {
@@ -3262,7 +3408,7 @@
         grid.push(row);
       }
 
-      // Apply LOD Stylization / Region Smoothing passes
+      // Apply Edge-Preserving LOD Stylization / Region Smoothing passes
       for (let p = 0; p < smoothPasses; p++) {
         grid = smoothGridPass(grid, gridW, gridH);
       }
@@ -3275,7 +3421,7 @@
         }
       }
 
-      const cellW = Math.max(8, Math.floor(580 / Math.max(gridW, gridH)));
+      const cellW = Math.max(5, Math.floor(620 / Math.max(gridW, gridH)));
       const cellH = craftType === 'knitting' ? Math.round(cellW * 0.82) : cellW;
       const margin = 24;
       patternCanvas.width = gridW * cellW + margin * 2;
