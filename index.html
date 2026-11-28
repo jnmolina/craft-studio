@@ -522,12 +522,34 @@
           <div class="field">
             <span>Template Category</span>
             <select id="paperCategorySelect" onchange="updatePaperUI()">
+              <option value="img2paper">📸 Image → Auto Paper Shape & Printable Net</option>
               <option value="net">📦 3D Paper Shape Nets (Cut, Score & Glue Tabs)</option>
               <option value="origami">🦢 Origami Folding Techniques (Crease Pattern + 3D Fold)</option>
             </select>
           </div>
 
-          <div id="paperNetControls" style="display:flex;flex-direction:column;gap:9px;">
+          <div id="img2PaperControls" style="display:flex;flex-direction:column;gap:9px;background:var(--card);padding:9px;border-radius:8px;border:1px solid var(--border);">
+            <button class="btn btn-primary" style="justify-content:center;width:100%;" onclick="document.getElementById('paperImgInput').click()">
+              📸 Upload Photo → Make Paper Shape
+            </button>
+            <input id="paperImgInput" type="file" accept="image/*" style="display:none" onchange="handlePaperImageUpload(event)" />
+            <div class="field">
+              <span>Paper Construction Style</span>
+              <select id="imgPaperStyleSelect" onchange="drawPaperStudio()">
+                <option value="popup">🎭 3D Extruded Standee / Pop-Up Box Net</option>
+                <option value="lowpoly">💎 Low-Poly Triangle Facet Pyramid Net</option>
+                <option value="totem">🗿 Stacked Multi-Block Paper Totem Net</option>
+              </select>
+            </div>
+            <button class="btn" style="justify-content:center;width:100%;border-color:var(--primary);color:var(--primary);" onclick="build3DSceneFromPaperImage()">
+              ✨ Auto-Build in 3D Studio (Tab 1) →
+            </button>
+            <div id="paperAnalysisSummary" style="font-size:0.73rem;color:var(--muted);line-height:1.4;">
+              Upload any object/character photo (or test with the default motif) to auto-detect its silhouette & generate a foldable paper net!
+            </div>
+          </div>
+
+          <div id="paperNetControls" style="display:none;flex-direction:column;gap:9px;">
             <div class="field">
               <span>Paper Shape Template (Unfolded Net)</span>
               <select id="paperShapeSelect" onchange="drawPaperStudio()">
@@ -1538,13 +1560,189 @@
     }
 
     // =========================================================================
-    // MODULE 2: PAPER SHAPES (UNFOLDED NETS) & ORIGAMI FOLDING STUDIO
+    // MODULE 2: PAPER SHAPES (UNFOLDED NETS), IMAGE-TO-PAPER & ORIGAMI FOLDING STUDIO
     // =========================================================================
     const paperCanvas = document.getElementById('paperNetCanvas');
     const ppctx = paperCanvas.getContext('2d');
+    const paperSourceCanvas = document.createElement('canvas');
+    let analyzedPaperProfile = null;
+
+    function initDefaultPaperImage() {
+      const sz = 64;
+      paperSourceCanvas.width = sz;
+      paperSourceCanvas.height = sz;
+      const ctx = paperSourceCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sz, sz);
+      // Draw a cute stylized Fox/Cat character silhouette for instant Image->Paper demo
+      ctx.fillStyle = '#ea580c';
+      // Ears
+      ctx.beginPath(); ctx.moveTo(14, 24); ctx.lineTo(18, 6); ctx.lineTo(28, 18); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(50, 24); ctx.lineTo(46, 6); ctx.lineTo(36, 18); ctx.closePath(); ctx.fill();
+      // Head
+      ctx.fillRect(14, 18, 36, 18);
+      // Snout
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(22, 26, 20, 10);
+      // Body
+      ctx.fillStyle = '#c2410c';
+      ctx.fillRect(18, 36, 28, 22);
+      // Chest
+      ctx.fillStyle = '#ffedd5';
+      ctx.beginPath(); ctx.moveTo(24, 36); ctx.lineTo(40, 36); ctx.lineTo(32, 50); ctx.closePath(); ctx.fill();
+      // Eyes & Nose
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 23, 4, 4); ctx.fillRect(40, 23, 4, 4);
+      ctx.fillRect(30, 28, 4, 3);
+      analyzeUploadedPaperImage();
+    }
+
+    function handlePaperImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxD = 96;
+          const sc = Math.min(maxD / img.width, maxD / img.height, 1);
+          paperSourceCanvas.width = Math.max(24, Math.round(img.width * sc));
+          paperSourceCanvas.height = Math.max(24, Math.round(img.height * sc));
+          const ctx = paperSourceCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, paperSourceCanvas.width, paperSourceCanvas.height);
+          ctx.drawImage(img, 0, 0, paperSourceCanvas.width, paperSourceCanvas.height);
+          analyzeUploadedPaperImage();
+          document.getElementById('paperCategorySelect').value = 'img2paper';
+          updatePaperUI();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Analyzes the uploaded image into 3 vertical tiers (Top/Head, Middle/Torso, Bottom/Base), silhouette widths, and dominant colors
+    function analyzeUploadedPaperImage() {
+      const w = paperSourceCanvas.width, h = paperSourceCanvas.height;
+      const ctx = paperSourceCanvas.getContext('2d');
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      // Sample corner pixel as background color reference
+      const bgR = data[0], bgG = data[1], bgB = data[2];
+      const isForeground = (r, g, b, a) => {
+        if (a < 80) return false;
+        const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+        return dist > 28;
+      };
+
+      const tiers = [
+        { name: 'Top / Head Tier', y0: 0, y1: Math.floor(h * 0.34), minX: w, maxX: 0, rSum: 0, gSum: 0, bSum: 0, count: 0 },
+        { name: 'Mid / Body Tier', y0: Math.floor(h * 0.34), y1: Math.floor(h * 0.68), minX: w, maxX: 0, rSum: 0, gSum: 0, bSum: 0, count: 0 },
+        { name: 'Base / Lower Tier', y0: Math.floor(h * 0.68), y1: h, minX: w, maxX: 0, rSum: 0, gSum: 0, bSum: 0, count: 0 }
+      ];
+
+      // Also build a 6x6 low-poly color grid for triangle facet texturing
+      const gridCols = 6, gridRows = 6;
+      const cellColors = [];
+      for (let gr = 0; gr < gridRows; gr++) {
+        const rowC = [];
+        for (let gc = 0; gc < gridCols; gc++) {
+          const sx = Math.min(w - 1, Math.floor((gc + 0.5) * (w / gridCols)));
+          const sy = Math.min(h - 1, Math.floor((gr + 0.5) * (h / gridRows)));
+          const idx = (sy * w + sx) * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+          rowC.push(hex);
+        }
+        cellColors.push(rowC);
+      }
+
+      for (let y = 0; y < h; y++) {
+        const t = tiers.find(tr => y >= tr.y0 && y < tr.y1) || tiers[2];
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          if (isForeground(data[i], data[i+1], data[i+2], data[i+3])) {
+            if (x < t.minX) t.minX = x;
+            if (x > t.maxX) t.maxX = x;
+            t.rSum += data[i]; t.gSum += data[i+1]; t.bSum += data[i+2];
+            t.count++;
+          }
+        }
+      }
+
+      const toHex = (r, g, b) => '#' + [r, g, b].map(x => Math.min(255, Math.max(0, Math.round(x))).toString(16).padStart(2, '0')).join('');
+
+      const processedTiers = tiers.map(t => {
+        const widthRatio = t.count > 10 ? Math.max(0.25, Math.min(1.0, (t.maxX - t.minX + 1) / w)) : 0.65;
+        const hex = t.count > 0 ? toHex(t.rSum / t.count, t.gSum / t.count, t.bSum / t.count) : '#f97316';
+        // Determine best paper shape primitive from width profile
+        const shapeType = widthRatio < 0.52 ? 'pyramid' : (widthRatio < 0.75 ? 'prism' : 'box');
+        return { name: t.name, widthRatio, hex, shapeType };
+      });
+
+      analyzedPaperProfile = {
+        aspect: h / w,
+        tiers: processedTiers,
+        cellColors
+      };
+
+      const sumEl = document.getElementById('paperAnalysisSummary');
+      if (sumEl) {
+        sumEl.innerHTML = `<b>Detected Silhouette:</b><br>` +
+          processedTiers.map((t, idx) => `• Tier ${idx + 1}: <b>${t.shapeType.toUpperCase()}</b> (${Math.round(t.widthRatio * 100)}% width, <span style="color:${t.hex};font-weight:700;">■ ${t.hex}</span>)`).join('<br>');
+      }
+    }
+
+    // Converts the analyzed uploaded image directly into a 3D multi-part Paper Sculpture in Tab 1!
+    function build3DSceneFromPaperImage() {
+      if (!analyzedPaperProfile) analyzeUploadedPaperImage();
+      recordUndoState();
+      const pw = parseFloat(document.getElementById('inpPaperW').value) || 3.5;
+      const ph = parseFloat(document.getElementById('inpPaperH').value) || 4.0;
+      const tierH = +(ph / 3).toFixed(2);
+      const t = analyzedPaperProfile.tiers;
+
+      sceneParts = [
+        {
+          name: 'Base Paper Block (Tier 3)',
+          type: t[2].shapeType,
+          diam: +(pw * t[2].widthRatio * 1.15).toFixed(2),
+          len: +(tierH * 1.2).toFixed(2),
+          bevel: 0,
+          x: 0, y: -tierH * 1.1, z: 0,
+          rx: 0, ry: 0, rz: 0,
+          color: t[2].hex
+        },
+        {
+          name: 'Middle Paper Torso (Tier 2)',
+          type: t[1].shapeType,
+          diam: +(pw * t[1].widthRatio * 1.1).toFixed(2),
+          len: +(tierH * 1.15).toFixed(2),
+          bevel: 0,
+          x: 0, y: 0, z: 0,
+          rx: 0, ry: 0, rz: 0,
+          color: t[1].hex
+        },
+        {
+          name: 'Top Paper Crown / Head (Tier 1)',
+          type: t[0].shapeType === 'box' ? 'pyramid' : t[0].shapeType,
+          diam: +(pw * t[0].widthRatio * 1.05).toFixed(2),
+          len: +(tierH * 1.1).toFixed(2),
+          bevel: 0,
+          x: 0, y: +(tierH * 1.15).toFixed(2), z: 0,
+          rx: 0, ry: 0, rz: 0,
+          color: t[0].hex
+        }
+      ];
+      selectedIdx = 0;
+      document.getElementById('craftModeSelect').value = 'papercraft';
+      switchTab('3d');
+      refreshStudioUI();
+    }
 
     function updatePaperUI() {
       const cat = document.getElementById('paperCategorySelect').value;
+      document.getElementById('img2PaperControls').style.display = cat === 'img2paper' ? 'flex' : 'none';
       document.getElementById('paperNetControls').style.display = cat === 'net' ? 'flex' : 'none';
       document.getElementById('origamiControls').style.display = cat === 'origami' ? 'flex' : 'none';
       drawPaperStudio();
@@ -1613,7 +1811,171 @@
 
       const steps = [];
 
-      if (cat === 'net') {
+      if (cat === 'img2paper') {
+        if (!analyzedPaperProfile) initDefaultPaperImage();
+        const style = document.getElementById('imgPaperStyleSelect').value;
+        const W = Math.min(72, pw * 18);
+        const H = Math.min(82, ph * 18);
+        const depth = Math.round(W * 0.48);
+        const t = analyzedPaperProfile.tiers;
+
+        if (style === 'popup') {
+          // 3D Extruded Standee / Pop-Up Character Box Net with your uploaded image printed on the Front & Back panels!
+          const ox = 230, oy = 95;
+          if (withTabs) {
+            drawGlueTab(ppctx, ox - depth, oy, ox, oy, -1, 10);
+            drawGlueTab(ppctx, ox, oy + H, ox - depth, oy + H, -1, 10);
+            drawGlueTab(ppctx, ox + W, oy, ox + W + depth, oy, -1, 10);
+            drawGlueTab(ppctx, ox + W + depth, oy + H, ox + W, oy + H, -1, 10);
+            drawGlueTab(ppctx, ox + W + depth + W, oy, ox + W + depth + W, oy + H, -1, 10);
+          }
+
+          // Top & Bottom lids
+          ppctx.fillStyle = t[0].hex;
+          ppctx.fillRect(ox, oy - depth, W, depth);
+          ppctx.strokeRect(ox, oy - depth, W, depth);
+          ppctx.fillStyle = t[2].hex;
+          ppctx.fillRect(ox, oy + H, W, depth);
+          ppctx.strokeRect(ox, oy + H, W, depth);
+
+          // Left & Right depth walls
+          ppctx.fillStyle = t[1].hex;
+          ppctx.fillRect(ox - depth, oy, depth, H);
+          ppctx.strokeRect(ox - depth, oy, depth, H);
+          ppctx.fillRect(ox + W, oy, depth, H);
+          ppctx.strokeRect(ox + W, oy, depth, H);
+
+          // Front Graphic Panel (with uploaded image texture!)
+          ppctx.drawImage(paperSourceCanvas, ox, oy, W, H);
+          ppctx.strokeStyle = '#0f172a';
+          ppctx.lineWidth = 1.8;
+          ppctx.strokeRect(ox, oy, W, H);
+
+          // Back Panel (mirrored / tinted)
+          ppctx.fillStyle = t[1].hex;
+          ppctx.fillRect(ox + W + depth, oy, W, H);
+          ppctx.globalAlpha = 0.85;
+          ppctx.drawImage(paperSourceCanvas, ox + W + depth, oy, W, H);
+          ppctx.globalAlpha = 1.0;
+          ppctx.strokeRect(ox + W + depth, oy, W, H);
+
+          // Valley fold creases
+          drawCreaseLine(ppctx, ox, oy, ox + W, oy, 'valley');
+          drawCreaseLine(ppctx, ox, oy + H, ox + W, oy + H, 'valley');
+          drawCreaseLine(ppctx, ox, oy, ox, oy + H, 'valley');
+          drawCreaseLine(ppctx, ox + W, oy, ox + W, oy + H, 'valley');
+          drawCreaseLine(ppctx, ox + W + depth, oy, ox + W + depth, oy + H, 'valley');
+
+          steps.push(`🎭 3D POP-UP STANDEE / PAPER FIGURE BOX NET (${pw}" W × ${ph}" H × ${(pw * 0.48).toFixed(1)}" D):`);
+          steps.push('1. Your uploaded image is mapped directly onto the Front & Back panels, with auto-matched dominant colors on the 4 side walls.');
+          steps.push('2. Click "Download Printable Cut & Crease Net (.PNG)" and print on 80–110lb cardstock.');
+          steps.push('3. Cut the solid outer perimeter & trapezoid glue tabs; score the blue dash-dot seams.');
+          steps.push('4. Fold all walls 90° backward and glue the side flap to create a self-standing 3D paper figure!');
+        } else if (style === 'lowpoly') {
+          // Low-Poly Triangle Faceted Star Net (triangulated facets sampled from uploaded image)
+          const cx = 310, cy = 135;
+          const half = W * 0.55;
+          const slant = H * 1.02;
+          const cc = analyzedPaperProfile.cellColors;
+
+          // Subdivided low-poly base (4 triangles)
+          const corners = [
+            { x: cx - half, y: cy - half },
+            { x: cx + half, y: cy - half },
+            { x: cx + half, y: cy + half },
+            { x: cx - half, y: cy + half }
+          ];
+          const tips = [
+            { x: cx, y: cy - half - slant },
+            { x: cx + half + slant, y: cy },
+            { x: cx, y: cy + half + slant },
+            { x: cx - half - slant, y: cy }
+          ];
+
+          for (let i = 0; i < 4; i++) {
+            const c1 = corners[i], c2 = corners[(i + 1) % 4], tip = tips[i];
+            const midBase = { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 };
+            const midL = { x: (c1.x + tip.x) / 2, y: (c1.y + tip.y) / 2 };
+            const midR = { x: (c2.x + tip.x) / 2, y: (c2.y + tip.y) / 2 };
+
+            if (withTabs) drawGlueTab(ppctx, c1.x, c1.y, tip.x, tip.y, -1, 9);
+
+            // Base inner triangle
+            ppctx.fillStyle = cc[2][i + 1] || t[2].hex;
+            ppctx.beginPath(); ppctx.moveTo(cx, cy); ppctx.lineTo(c1.x, c1.y); ppctx.lineTo(c2.x, c2.y); ppctx.closePath(); ppctx.fill();
+
+            // 4 low-poly sub-triangles on each pyramid wing sampled from the image
+            const subTris = [
+              { pts: [c1, midBase, midL], col: cc[3][i + 1] || t[1].hex },
+              { pts: [midBase, c2, midR], col: cc[4][i + 1] || t[1].hex },
+              { pts: [midL, midBase, midR], col: cc[2][i + 1] || t[1].hex },
+              { pts: [midL, midR, tip], col: cc[1][i + 1] || t[0].hex }
+            ];
+            subTris.forEach(st => {
+              ppctx.fillStyle = st.col;
+              ppctx.beginPath();
+              ppctx.moveTo(st.pts[0].x, st.pts[0].y);
+              ppctx.lineTo(st.pts[1].x, st.pts[1].y);
+              ppctx.lineTo(st.pts[2].x, st.pts[2].y);
+              ppctx.closePath();
+              ppctx.fill();
+              ppctx.strokeStyle = 'rgba(15,23,42,0.35)';
+              ppctx.lineWidth = 0.8;
+              ppctx.stroke();
+            });
+
+            drawCreaseLine(ppctx, c1.x, c1.y, tip.x, tip.y, 'cut');
+            drawCreaseLine(ppctx, tip.x, tip.y, c2.x, c2.y, 'cut');
+            drawCreaseLine(ppctx, c1.x, c1.y, c2.x, c2.y, 'valley');
+          }
+          steps.push(`💎 LOW-POLY TRIANGLE FACET PAPER SCULPTURE (${pw}" Base × ${ph}" H):`);
+          steps.push('1. The analyzer triangulated your image into 20 low-poly color-sampled facets across a 4-wing pyramid net.');
+          steps.push('2. Cut the outer star perimeter and glue tabs; score along the inner valley lines to fold into a faceted geometric gem/character!');
+        } else {
+          // Stacked 3-Tier Paper Totem Net (Head + Torso + Base unfolded side-by-side)
+          const tiers = analyzedPaperProfile.tiers;
+          tiers.forEach((tr, idx) => {
+            const tw = Math.round(W * tr.widthRatio * 0.85);
+            const th = Math.round(H * 0.32);
+            const ox = 85 + idx * 185, oy = 110;
+            for (let wall = 0; wall < 4; wall++) {
+              const wx = ox + wall * tw;
+              ppctx.fillStyle = tr.hex;
+              ppctx.fillRect(wx, oy, tw, th);
+              // Map slice of uploaded image onto front face (wall === 1)
+              if (wall === 1) {
+                const sy = Math.floor((idx / 3) * paperSourceCanvas.height);
+                const sh = Math.floor(paperSourceCanvas.height / 3);
+                ppctx.drawImage(paperSourceCanvas, 0, sy, paperSourceCanvas.width, sh, wx, oy, tw, th);
+              }
+              ppctx.strokeStyle = '#0f172a';
+              ppctx.lineWidth = 1.4;
+              ppctx.strokeRect(wx, oy, tw, th);
+              if (wall > 0) drawCreaseLine(ppctx, wx, oy, wx, oy + th, 'valley');
+            }
+            if (withTabs) drawGlueTab(ppctx, ox + 4 * tw, oy, ox + 4 * tw, oy + th, -1, 8);
+            // Top cap on each tier
+            ppctx.fillStyle = tr.hex;
+            ppctx.fillRect(ox + tw, oy - tw, tw, tw);
+            ppctx.strokeRect(ox + tw, oy - tw, tw, tw);
+            drawCreaseLine(ppctx, ox + tw, oy, ox + 2 * tw, oy, 'valley');
+
+            ppctx.fillStyle = '#0f172a';
+            ppctx.font = 'bold 10px sans-serif';
+            ppctx.textAlign = 'center';
+            ppctx.fillText(`Tier ${idx + 1}: ${tr.shapeType.toUpperCase()}`, ox + tw * 2, oy + th + 18);
+          });
+
+          steps.push(`🗿 3-TIER STACKED PAPER TOTEM NETS (Auto-Sliced from Image Silhouette):`);
+          steps.push(`• Tier 1 (Top/Head): ${(pw * t[0].widthRatio).toFixed(1)}" W (${t[0].hex})`);
+          steps.push(`• Tier 2 (Mid/Body): ${(pw * t[1].widthRatio).toFixed(1)}" W (${t[1].hex})`);
+          steps.push(`• Tier 3 (Base): ${(pw * t[2].widthRatio).toFixed(1)}" W (${t[2].hex})`);
+          steps.push('• Click "✨ Auto-Build in 3D Studio (Tab 1)" on the left to edit & move all 3 paper blocks in 3D!');
+        }
+
+        draw3DPaperFoldPreview('img2paper', style, foldT);
+
+      } else if (cat === 'net') {
         const shape = document.getElementById('paperShapeSelect').value;
         const s = 38; // scale pixels per unit for clear net layout
         const W = Math.min(62, pw * 15);
@@ -1931,7 +2293,16 @@
         ppctx.stroke();
       };
 
-      if (cat === 'net' && subType === 'pyramid') {
+      if (cat === 'img2paper') {
+        const t = analyzedPaperProfile ? analyzedPaperProfile.tiers : [{ hex: '#f97316' }, { hex: '#ea580c' }, { hex: '#c2410c' }];
+        const r = 1.25, c = Math.cos(angle), s = Math.sin(angle), wLen = 2 * r;
+        const base = [{ x: -r, y: 0, z: -r }, { x: r, y: 0, z: -r }, { x: r, y: 0, z: r }, { x: -r, y: 0, z: r }];
+        drawPoly3D(base, t[2].hex);
+        drawPoly3D([base[0], base[1], { x: r, y: s * wLen, z: -r - c * wLen }, { x: -r, y: s * wLen, z: -r - c * wLen }], t[1].hex);
+        drawPoly3D([base[1], base[2], { x: r + c * wLen, y: s * wLen, z: r }, { x: r + c * wLen, y: s * wLen, z: -r }], t[0].hex);
+        drawPoly3D([base[2], base[3], { x: -r, y: s * wLen, z: r + c * wLen }, { x: r, y: s * wLen, z: r + c * wLen }], t[1].hex);
+        drawPoly3D([base[3], base[0], { x: -r - c * wLen, y: s * wLen, z: -r }, { x: -r - c * wL || -r - c * wLen, y: s * wLen, z: r }], t[0].hex);
+      } else if (cat === 'net' && subType === 'pyramid') {
         // Square base + 4 triangular flaps folding upward by foldT
         const r = 1.4;
         const base = [
@@ -2552,6 +2923,7 @@
     setGizmoMode('move');
     loadPreset('reindeer', true);
     loadSampleMotif('reindeer');
+    initDefaultPaperImage();
     drawPaperStudio();
   </script>
 </body>
