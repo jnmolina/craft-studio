@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CraftStudio — 3D Shape Mockup, Paper/Origami & Fiber Pattern Suite</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --card: #1a2336;
+      --card-hover: #232f47;
+      --border: #2a364f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 15, 25, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      color: #0b0f19;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .nav-pill {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-pill:hover { color: var(--text); }
+    .nav-pill.active {
+      background: var(--primary);
+      color: #0b0f19;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: var(--card-hover); border-color: var(--muted); }
+    .btn-primary {
+      background: var(--primary);
+      color: #0b0f19;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #7dd3fc; border-color: #7dd3fc; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .workspace {
+      flex: 1;
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { .studio-grid { grid-template-columns: 1fr; } }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+    .shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .part-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .part-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid transparent;
+      font-size: 0.79rem;
+      cursor: pointer;
+    }
+    .part-item:hover { background: var(--card-hover); }
+    .part-item.active {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.14);
+      font-weight: 600;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .field input, .field select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.79rem;
+    }
+    .canvas-stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b0f19 80%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      height: 540px;
+      overflow: hidden;
+    }
+    .canvas-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    .canvas-stage canvas:active { cursor: grabbing; }
+    .stage-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .stage-pill {
+      pointer-events: auto;
+      background: rgba(19, 26, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(19, 26, 42, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .spec-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.77rem;
+      line-height: 1.48;
+      max-height: 230px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: pre-wrap;
+    }
+    .pattern-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 540px;
+      overflow: auto;
+    }
+    #patternCanvas, #paperNetCanvas {
+      background: #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      max-width: 100%;
+      height: auto;
+    }
+    .floss-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .floss-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">CraftStudio</span>
+      <span>3D Shape Mockup, Paper/Origami & Fiber Pattern Suite</span>
+    </div>
+
+    <nav class="nav-pills">
+      <button id="tabBtn3D" class="nav-pill active" onclick="switchTab('3d')">1. 3D Shape & Craft Mockup</button>
+      <button id="tabBtnPaper" class="nav-pill" onclick="switchTab('paper')">2. Paper Shapes & Origami Folding</button>
+      <button id="tabBtnPattern" class="nav-pill" onclick="switchTab('pattern')">3. Image → Stitch & Yarn Pattern</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="btn" onclick="exportProjectJSON()">Save JSON</button>
+      <button class="btn" onclick="document.getElementById('importJsonInput').click()">Load JSON</button>
+      <input id="importJsonInput" type="file" accept=".json" style="display:none" onchange="importProjectJSON(event)" />
+      <button class="btn btn-primary" onclick="window.print()">Print Guide / Template</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ==================== TAB 1: 3D SHAPE & CRAFT MOCKUP ==================== -->
+    <section id="tab3d" class="tab-panel active">
+      <div class="studio-grid">
+        <div class="panel-card">
+          <div class="panel-title"><span>Starter Craft Presets</span></div>
+          <div class="field">
+            <select id="presetSelect" onchange="loadPreset(this.value)">
+              <option value="reindeer">🪵 Rustic Log Reindeer (Wood)</option>
+              <option value="paperfox">📄 Geometric Low-Poly Paper Fox</option>
+              <option value="amigurumi">🧶 Amigurumi Bear (Crochet)</option>
+              <option value="wiretree">➰ Twisted Wire Bonsai Tree</option>
+              <option value="snowman">⛄ Stacked Log / Yarn Snowman</option>
+            </select>
+          </div>
+
+          <div class="panel-title"><span>Add 3D Shape Primitive</span></div>
+          <div class="shape-grid">
+            <button class="btn" onclick="addPrimitive('cylinder')">+ Log / Cylinder</button>
+            <button class="btn" onclick="addPrimitive('box')">+ Box / Cube</button>
+            <button class="btn" onclick="addPrimitive('pyramid')">+ Triangle Pyramid</button>
+            <button class="btn" onclick="addPrimitive('prism')">+ Triangle Prism</button>
+            <button class="btn" onclick="addPrimitive('sphere')">+ Yarn Sphere</button>
+            <button class="btn" onclick="addPrimitive('cone')">+ Cone / Snout</button>
+            <button class="btn" onclick="addPrimitive('torus')">+ Wire Loop</button>
+            <button class="btn" onclick="addPrimitive('wire')">+ Wire / Twig</button>
+          </div>
+
+          <div class="panel-title">
+            <span>Scene Parts (<span id="partCount">0</span>)</span>
+            <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="duplicateSelected()">Duplicate</button>
+          </div>
+          <div id="scenePartList" class="part-list"></div>
+        </div>
+
+        <div class="canvas-stage">
+          <div class="stage-overlay-top">
+            <div class="stage-pill">
+              <label style="display:flex;align-items:center;gap:6px;">
+                <span>Craft Mode:</span>
+                <select id="craftModeSelect" onchange="updateCraftRecipe()" style="background:#0b0f19;color:#f8fafc;border:1px solid #2a364f;border-radius:5px;padding:3px 6px;font-size:0.76rem;">
+                  <option value="wood">🪵 Woodworking (Cut List & Angles)</option>
+                  <option value="papercraft">📄 Papercraft (Cardstock Nets & Tabs)</option>
+                  <option value="crochet">🧶 Crochet Amigurumi (sc Rounds)</option>
+                  <option value="knitting">🥢 Knitting (Cast-On & Rows)</option>
+                  <option value="wire">➰ Wire Armature (Cut Lengths)</option>
+                </select>
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;">
+                <span>Explode:</span>
+                <input id="explode3D" type="range" min="0" max="100" value="0" style="width:70px;" oninput="draw3D()" />
+              </label>
+            </div>
+            <div class="stage-pill">
+              <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setGizmoMode('move')" id="btnGizmoMove" title="Move Gizmo (Shortcut: W)">✥ Move (W)</button>
+              <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setGizmoMode('rotate')" id="btnGizmoRotate" title="Rotate Gizmo (Shortcut: E)">↻ Rotate (E)</button>
+              <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setGizmoMode('scale')" id="btnGizmoScale" title="Scale Gizmo (Shortcut: R)">⤢ Scale (R)</button>
+              <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="snapToGround()" title="Drop part to ground">⬇ Drop</button>
+              <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setCamera(-0.65, 0.25)">Reset Cam</button>
+              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportOBJ()">.OBJ</button>
+            </div>
+          </div>
+
+          <canvas id="studioCanvas"></canvas>
+
+          <div class="stage-overlay-bottom">
+            Click any shape to select • Drag RGB Gizmo handles (Red=X, Green=Y, Blue=Z) to Move/Rotate/Scale • Drag empty space to orbit
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Selected Part Transform</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="resetPartTransform()">Center</button>
+              <button class="btn btn-danger" style="padding:2px 8px;font-size:0.72rem;" onclick="deleteSelected()">Delete</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field" style="grid-column: span 2;">
+              <span>Part Name & Color</span>
+              <div style="display:flex;gap:6px;">
+                <input id="inpName" type="text" style="flex:1;" oninput="updateSelectedProp('name', this.value)" />
+                <input id="inpColor" type="color" oninput="updateSelectedProp('color', this.value)" style="width:38px;height:29px;padding:2px;" />
+              </div>
+            </div>
+
+            <!-- Scale / Dimensions Sliders -->
+            <div class="field" style="grid-column: span 2; background:var(--card); padding:7px; border-radius:7px; border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;color:var(--text);font-weight:600;margin-bottom:3px;">
+                <span>⤢ Size & Bevel</span>
+                <span id="lblSizeReadout" style="color:var(--primary);font-family:monospace;"></span>
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span>Width/Ø:</span>
+                <input id="sldDiam" type="range" min="0.2" max="10" step="0.1" oninput="updateSelectedProp('diam', parseFloat(this.value))" />
+                <input id="inpDiam" type="number" step="0.25" min="0.1" oninput="updateSelectedProp('diam', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span>Length/H:</span>
+                <input id="sldLen" type="range" min="0.2" max="14" step="0.1" oninput="updateSelectedProp('len', parseFloat(this.value))" />
+                <input id="inpLen" type="number" step="0.25" min="0.1" oninput="updateSelectedProp('len', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span>Bevel (°):</span>
+                <input id="sldBevel" type="range" min="-60" max="60" step="5" oninput="updateSelectedProp('bevel', parseFloat(this.value))" />
+                <input id="inpBevel" type="number" step="5" min="-60" max="60" oninput="updateSelectedProp('bevel', parseFloat(this.value))" />
+              </div>
+            </div>
+
+            <!-- Position Sliders (X, Y, Z) -->
+            <div class="field" style="grid-column: span 2; background:var(--card); padding:7px; border-radius:7px; border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;color:var(--text);font-weight:600;margin-bottom:3px;">
+                <span>✥ Move Position (in)</span>
+                <span id="lblPosReadout" style="color:var(--primary);font-family:monospace;"></span>
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#f87171;font-weight:600;">X (L/R):</span>
+                <input id="sldX" type="range" min="-10" max="10" step="0.25" oninput="updateSelectedProp('x', parseFloat(this.value))" />
+                <input id="inpX" type="number" step="0.25" oninput="updateSelectedProp('x', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#4ade80;font-weight:600;">Y (Up/Dn):</span>
+                <input id="sldY" type="range" min="-10" max="14" step="0.25" oninput="updateSelectedProp('y', parseFloat(this.value))" />
+                <input id="inpY" type="number" step="0.25" oninput="updateSelectedProp('y', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#60a5fa;font-weight:600;">Z (Fwd/Bk):</span>
+                <input id="sldZ" type="range" min="-10" max="10" step="0.25" oninput="updateSelectedProp('z', parseFloat(this.value))" />
+                <input id="inpZ" type="number" step="0.25" oninput="updateSelectedProp('z', parseFloat(this.value))" />
+              </div>
+            </div>
+
+            <!-- Rotation Sliders (Pitch, Yaw, Roll) -->
+            <div class="field" style="grid-column: span 2; background:var(--card); padding:7px; border-radius:7px; border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;color:var(--text);font-weight:600;margin-bottom:3px;">
+                <span>↻ Rotate Angles (°)</span>
+                <span id="lblRotReadout" style="color:var(--primary);font-family:monospace;"></span>
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#f87171;font-weight:600;">Pitch X:</span>
+                <input id="sldRx" type="range" min="-180" max="180" step="5" oninput="updateSelectedProp('rx', parseFloat(this.value))" />
+                <input id="inpRx" type="number" step="5" oninput="updateSelectedProp('rx', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#4ade80;font-weight:600;">Yaw Y:</span>
+                <input id="sldRy" type="range" min="-180" max="180" step="5" oninput="updateSelectedProp('ry', parseFloat(this.value))" />
+                <input id="inpRy" type="number" step="5" oninput="updateSelectedProp('ry', parseFloat(this.value))" />
+              </div>
+              <div style="display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:6px;">
+                <span style="color:#60a5fa;font-weight:600;">Roll Z:</span>
+                <input id="sldRz" type="range" min="-180" max="180" step="5" oninput="updateSelectedProp('rz', parseFloat(this.value))" />
+                <input id="inpRz" type="number" step="5" oninput="updateSelectedProp('rz', parseFloat(this.value))" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-title">
+            <span>Auto-Generated Craft Spec</span>
+            <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="copyRecipe()">Copy Text</button>
+          </div>
+          <div id="craftRecipeBox" class="spec-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PAPER SHAPES (NETS) & ORIGAMI FOLDING ==================== -->
+    <section id="tabPaper" class="tab-panel">
+      <div class="studio-grid">
+        <!-- Left Controls: Choose Paper Shape Net OR Origami Technique -->
+        <div class="panel-card">
+          <div class="panel-title"><span>1. Paper Craft Mode</span></div>
+          <div class="field">
+            <span>Template Category</span>
+            <select id="paperCategorySelect" onchange="updatePaperUI()">
+              <option value="net">📦 3D Paper Shape Nets (Cut, Score & Glue Tabs)</option>
+              <option value="origami">🦢 Origami Folding Techniques (Crease Pattern + 3D Fold)</option>
+            </select>
+          </div>
+
+          <div id="paperNetControls" style="display:flex;flex-direction:column;gap:9px;">
+            <div class="field">
+              <span>Paper Shape Template (Unfolded Net)</span>
+              <select id="paperShapeSelect" onchange="drawPaperStudio()">
+                <option value="box">📦 Rectangular Gift Box / Cube (6 Faces + 7 Tabs)</option>
+                <option value="pyramid">🔺 Triangular / Square Pyramid (Base + 4 Triangles)</option>
+                <option value="tetra">📐 Equilateral Tetrahedron (4 Triangles + 3 Tabs)</option>
+                <option value="prism">⛺ Triangular Prism / Roof Wedge (3 Rects + 2 Triangles)</option>
+                <option value="cylinder">🥫 Cylinder Tube with Crimped Radial Tabs</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="origamiControls" style="display:none;flex-direction:column;gap:9px;">
+            <div class="field">
+              <span>Origami Folding Technique / Base</span>
+              <select id="origamiModelSelect" onchange="drawPaperStudio()">
+                <option value="waterbomb">🎈 Waterbomb Base (Collapsing Triangle Tent)</option>
+                <option value="preliminary">💎 Preliminary Square Base (Foundation for Crane)</option>
+                <option value="kite">🪁 Kite & Fish Base (Swan / Petal Fold)</option>
+                <option value="masu">🍱 Traditional Masu Origami Box (No Glue Needed)</option>
+                <option value="miura">〰️ Miura-Ori Rigid Tessellation Pleat</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel-title"><span>2. Dimensions & Fold Angle</span></div>
+          <div class="field-grid">
+            <div class="field">
+              <span>Width / Base (<span id="lblPW">3.0</span>")</span>
+              <input id="inpPaperW" type="range" min="1.5" max="8.0" step="0.25" value="3.0" oninput="document.getElementById('lblPW').textContent=this.value; drawPaperStudio();" />
+            </div>
+            <div class="field">
+              <span>Height (<span id="lblPH">3.5</span>")</span>
+              <input id="inpPaperH" type="range" min="1.5" max="8.0" step="0.25" value="3.5" oninput="document.getElementById('lblPH').textContent=this.value; drawPaperStudio();" />
+            </div>
+          </div>
+
+          <div class="field">
+            <span>Interactive 3D Fold Progress (<span id="lblFoldPct">65</span>% Folded)</span>
+            <input id="inpFoldPct" type="range" min="0" max="100" value="65" oninput="document.getElementById('lblFoldPct').textContent=this.value; drawPaperStudio();" />
+          </div>
+
+          <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input id="chkGlueTabs" type="checkbox" checked onchange="drawPaperStudio()" />
+            <span>Include Glue Flaps (Trapezoid Tabs)</span>
+          </div>
+
+          <button class="btn btn-primary" style="justify-content:center;margin-top:4px;" onclick="downloadPaperTemplatePNG()">
+            ⬇️ Download Printable Cut & Crease Net (.PNG)
+          </button>
+        </div>
+
+        <!-- Center Dual View: Printable 2D Crease Pattern / Unfolded Net + Interactive 3D Folding Preview -->
+        <div class="pattern-stage" style="gap:12px;">
+          <div style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;color:var(--muted);">
+            <span><b>Top:</b> Printable 2D Cut & Crease Template (Solid = Cut, Red Dash = Mountain Fold, Blue Dot-Dash = Valley Fold)</span>
+            <span><b>Bottom:</b> Live 3D Folding Simulation</span>
+          </div>
+          <canvas id="paperNetCanvas" width="660" height="520"></canvas>
+        </div>
+
+        <!-- Right Sidebar: Folding Legend & Step-by-Step Instructions -->
+        <div class="panel-card">
+          <div class="panel-title"><span>Crease & Score Line Legend</span></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:0.78rem;">
+            <div class="floss-item"><span>━━━ Solid Black Line</span><span style="color:var(--text);font-weight:600;">Cut Outer Edge</span></div>
+            <div class="floss-item"><span style="color:#dc2626;font-weight:700;">— — Red Dashed Line</span><span style="color:#fca5a5;">Mountain Fold (Peak Up)</span></div>
+            <div class="floss-item"><span style="color:#2563eb;font-weight:700;">· – · Blue Dash-Dot</span><span style="color:#93c5fd;">Valley Fold (Crease In)</span></div>
+            <div class="floss-item"><span style="color:#64748b;">▨ Shaded Trapezoid</span><span style="color:var(--muted);">Glue Tab (Fold Under)</span></div>
+          </div>
+
+          <div class="panel-title">
+            <span>Step-by-Step Folding Guide</span>
+            <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="copyPaperGuide()">Copy Steps</button>
+          </div>
+          <div id="paperStepsBox" class="spec-box" style="max-height:290px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: IMAGE -> FIBER & PAINT PATTERN CONVERTER + UNIVERSAL SWATCH PICKER ==================== -->
+    <section id="tabPattern" class="tab-panel">
+      <div class="studio-grid">
+        <div class="panel-card">
+          <div class="panel-title"><span>1. Source Image or Sample</span></div>
+          <button class="btn btn-primary" style="justify-content:center;" onclick="document.getElementById('imgUploadInput').click()">
+            📁 Upload Any Photo / Graphic (PNG/JPG)
+          </button>
+          <input id="imgUploadInput" type="file" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
+
+          <div class="field">
+            <span>Or Try Built-in Craft Motif:</span>
+            <select id="sampleMotifSelect" onchange="loadSampleMotif(this.value)">
+              <option value="reindeer">🦌 Nordic Reindeer Motif</option>
+              <option value="floral">🌸 Botanical Folk Rose</option>
+              <option value="landscape">🏔️ Mountain Sunset Painting</option>
+              <option value="heart">❤️ Fair Isle Heart Crest</option>
+              <option value="pine">🌲 Evergreen Cabin Tree</option>
+            </select>
+          </div>
+
+          <div class="panel-title"><span>2. Craft, Medium & Swatch Brand</span></div>
+          <div class="field">
+            <span>Craft / Painting Output Mode</span>
+            <select id="patternCraftType" onchange="generatePattern()">
+              <option value="crossstitch">🪡 Cross-Stitch (14ct Aida Grid + Symbols)</option>
+              <option value="embroidery">🌺 Hand Embroidery (Stylized Vector Regions + Stitches)</option>
+              <option value="paint">🎨 Paint-by-Number / Color Block (Watercolor/Acrylic/Oil)</option>
+              <option value="crochet">🧶 Crochet Tapestry / C2C Grid + Written Rows</option>
+              <option value="knitting">🥢 Knitting Colorwork Chart (4:5 Knit Aspect)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span>Universal Swatch System (Thread & Paint Converter)</span>
+            <select id="swatchBrandSelect" onchange="generatePattern(); renderUniversalConverter();">
+              <option value="all">🔄 All Brands Cross-Reference (DMC / Anchor / Paint)</option>
+              <option value="dmc">🧵 DMC Stranded Cotton Floss</option>
+              <option value="anchor">⚓ Anchor Embroidery Thread</option>
+              <option value="madeira">✨ Madeira / Sulky Rayon & Cotton</option>
+              <option value="watercolor">💧 Artist Watercolor (Winsor & Newton / Daniel Smith)</option>
+              <option value="acrylic">🖌️ Heavy Body Acrylic (Golden / Liquitex)</option>
+              <option value="oil">🖼️ Traditional Oil Paint + Mixing Recipe</option>
+              <option value="coolors">🌈 Coolors Hex / RGB Design Swatch</option>
+            </select>
+          </div>
+
+          <div class="panel-title"><span>3. Level of Detail (LOD) & Stylization</span></div>
+          <div class="field">
+            <span>LOD Preset (Stylized Flat → Photoreal Detailed)</span>
+            <select id="lodPresetSelect" onchange="applyLODPreset(this.value)">
+              <option value="minimal">LOD 1 — Minimal Folk / Posterized (24 sts, 4 colors, High Smooth)</option>
+              <option value="stylized" selected>LOD 2 — Stylized Craft / Balanced (38 sts, 6 colors, Med Smooth)</option>
+              <option value="detailed">LOD 3 — Detailed Illustration (56 sts, 10 colors, Low Smooth)</option>
+              <option value="ultra">LOD 4 — Fine Art / Micro-Stitch (76 sts, 16 colors, Sharp)</option>
+              <option value="custom">Custom Sliders Below</option>
+            </select>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <span>Resolution (<span id="lblGridW">38</span>)</span>
+              <input id="inpGridW" type="range" min="16" max="88" value="38" oninput="document.getElementById('lblGridW').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+            </div>
+            <div class="field">
+              <span>Palette Size (<span id="lblMaxColors">6</span>)</span>
+              <input id="inpMaxColors" type="range" min="2" max="18" value="6" oninput="document.getElementById('lblMaxColors').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+            </div>
+          </div>
+
+          <div class="field">
+            <span>Stylize / Region Smoothing (<span id="lblSmooth">2</span> passes)</span>
+            <input id="inpSmooth" type="range" min="0" max="5" value="2" oninput="document.getElementById('lblSmooth').textContent=this.value; document.getElementById('lodPresetSelect').value='custom'; generatePattern();" />
+          </div>
+
+          <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input id="chkSymbols" type="checkbox" checked onchange="generatePattern()" />
+            <span>Show Stitch Symbols / Paint Numbers</span>
+          </div>
+          <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input id="chkGridLines" type="checkbox" checked onchange="generatePattern()" />
+            <span>Show 10×10 Grid / Region Outlines</span>
+          </div>
+
+          <button class="btn btn-primary" style="justify-content:center;" onclick="downloadPatternPNG()">
+            ⬇️ Download High-Res Pattern / Paint Guide (.PNG)
+          </button>
+        </div>
+
+        <div class="pattern-stage" style="gap:10px;">
+          <div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.77rem;color:var(--muted);">
+            <span>💡 <b>Interactive Eyedropper:</b> Click any cell/region on the canvas to inspect its exact Thread & Paint equivalents!</span>
+            <span id="eyedropperBadge" style="color:var(--primary);font-weight:700;">Click canvas to pick swatch</span>
+          </div>
+          <canvas id="patternCanvas" width="640" height="560" style="cursor:crosshair;"></canvas>
+          <!-- Coolors-style interactive palette bar -->
+          <div id="coolorsBar" style="width:100%;display:flex;height:36px;border-radius:8px;overflow:hidden;border:1px solid var(--border);"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Universal Thread & Paint Swatch Converter</span>
+          </div>
+          <div class="field">
+            <span>Pick Any Color or Search Thread/Paint Code (AllThreads + Coolors)</span>
+            <div style="display:flex;gap:6px;">
+              <input id="customPickerColor" type="color" value="#c62828" oninput="convertCustomHex(this.value)" style="width:40px;height:31px;padding:2px;cursor:pointer;" />
+              <input id="threadSearchInput" type="text" placeholder="Search DMC 321, Cadmium, #c62828..." oninput="searchUniversalThread(this.value)" style="flex:1;" />
+            </div>
+          </div>
+          <div id="universalMatchCard" style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:0.76rem;line-height:1.45;"></div>
+
+          <div class="panel-title">
+            <span>Active Pattern Swatches</span>
+            <span id="patternSizeBadge" style="font-size:0.73rem;color:var(--primary);"></span>
+          </div>
+          <div id="flossLegendList" class="floss-list" style="max-height:175px;"></div>
+
+          <div class="panel-title">
+            <span>Pattern / Paint Mixing Guide</span>
+            <button class="btn" style="padding:2px 7px;font-size:0.72rem;" onclick="copyPatternRows()">Copy Guide</button>
+          </div>
+          <div id="rowInstructionsBox" class="spec-box" style="max-height:145px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    CraftStudio — Built for Woodworking, Paper Crafting, Origami, Crochet, Knitting, Embroidery, Cross-Stitch & Wire Sculpture • 100% Offline
+  </footer>
+
+  <script>
+    function switchTab(tab) {
+      document.getElementById('tab3d').classList.toggle('active', tab === '3d');
+      document.getElementById('tabPaper').classList.toggle('active', tab === 'paper');
+      document.getElementById('tabPattern').classList.toggle('active', tab === 'pattern');
+      document.getElementById('tabBtn3D').classList.toggle('active', tab === '3d');
+      document.getElementById('tabBtnPaper').classList.toggle('active', tab === 'paper');
+      document.getElementById('tabBtnPattern').classList.toggle('active', tab === 'pattern');
+      if (tab === '3d') draw3D();
+      else if (tab === 'paper') drawPaperStudio();
+      else generatePattern();
+    }
+
+    // =========================================================================
+    // MODULE 1: 3D SHAPE & CRAFT MOCKUP STUDIO
+    // =========================================================================
+    const studioCanvas = document.getElementById('studioCanvas');
+    const sctx = studioCanvas.getContext('2d');
+
+    let camRotY = -0.65, camRotX = 0.25, camZoom = 16;
+    let isOrbiting = false, prevMX = 0, prevMY = 0;
+    let sceneParts = [], selectedIdx = 0;
+    let gizmoMode = 'move'; // 'move' | 'rotate' | 'scale'
+    let activeGizmoAxis = null; // 'x' | 'y' | 'z' | 'center'
+    let hoveredGizmoAxis = null;
+    let lastRenderedFaces = [];
+    let currentGizmoHandles = [];
+
+    function setGizmoMode(mode) {
+      gizmoMode = mode;
+      ['move', 'rotate', 'scale'].forEach(m => {
+        const btn = document.getElementById('btnGizmo' + m.charAt(0).toUpperCase() + m.slice(1));
+        if (btn) {
+          btn.style.background = m === mode ? 'var(--primary)' : 'var(--card)';
+          btn.style.color = m === mode ? '#0b0f19' : 'var(--text)';
+          btn.style.fontWeight = m === mode ? '700' : '500';
+        }
+      });
+      draw3D();
+    }
+
+    function resetPartTransform() {
+      const p = sceneParts[selectedIdx];
+      if (!p) return;
+      p.x = 0; p.y = 0; p.z = 0;
+      p.rx = 0; p.ry = 0; p.rz = 0;
+      refreshStudioUI();
+    }
+
+    function snapToGround() {
+      const p = sceneParts[selectedIdx];
+      if (!p) return;
+      p.y = +(-8.5 + p.len / 2).toFixed(2);
+      refreshStudioUI();
+    }
+
+    const PRESETS = {
+      reindeer: [
+        { name: 'Body Log', type: 'cylinder', diam: 4.0, len: 9.0, bevel: 0, x: 0, y: 0, z: 0, rx: 90, ry: 0, rz: 0, color: '#7c5844' },
+        { name: 'Head Log (45° Snout)', type: 'cylinder', diam: 3.0, len: 4.8, bevel: 40, x: 0, y: 6.2, z: 3.5, rx: 95, ry: 12, rz: 0, color: '#8a624a' },
+        { name: 'Neck Stick', type: 'cylinder', diam: 1.2, len: 3.8, bevel: 0, x: 0, y: 3.5, z: 2.8, rx: 10, ry: 0, rz: 0, color: '#6b4938' },
+        { name: 'Front Left Leg', type: 'cylinder', diam: 1.2, len: 7.5, bevel: 15, x: 1.3, y: -4.8, z: 3.0, rx: -12, ry: 0, rz: -12, color: '#644434' },
+        { name: 'Front Right Leg', type: 'cylinder', diam: 1.2, len: 7.5, bevel: 15, x: -1.3, y: -4.8, z: 3.0, rx: -12, ry: 0, rz: 12, color: '#644434' },
+        { name: 'Back Left Leg', type: 'cylinder', diam: 1.2, len: 7.5, bevel: 15, x: 1.3, y: -4.8, z: -3.0, rx: 12, ry: 0, rz: -12, color: '#644434' },
+        { name: 'Back Right Leg', type: 'cylinder', diam: 1.2, len: 7.5, bevel: 15, x: -1.3, y: -4.8, z: -3.0, rx: 12, ry: 0, rz: 12, color: '#644434' },
+        { name: 'Tail Stick', type: 'cylinder', diam: 0.75, len: 2.5, bevel: 45, x: 0, y: 2.2, z: -4.6, rx: -45, ry: 0, rz: 0, color: '#6b4938' },
+        { name: 'Left Antler Twig', type: 'wire', diam: 0.35, len: 6.5, bevel: 0, x: 1.1, y: 10.2, z: 3.8, rx: -5, ry: 0, rz: -18, color: '#473023' },
+        { name: 'Right Antler Twig', type: 'wire', diam: 0.35, len: 6.5, bevel: 0, x: -1.1, y: 10.2, z: 3.8, rx: -5, ry: 0, rz: 18, color: '#473023' },
+        { name: 'Red Berry Nose', type: 'sphere', diam: 0.7, len: 0.7, bevel: 0, x: 0.4, y: 6.8, z: 5.7, rx: 0, ry: 0, rz: 0, color: '#dc2626' }
+      ],
+      paperfox: [
+        { name: 'Torso Pyramid (Cardstock)', type: 'pyramid', diam: 5.0, len: 6.5, bevel: 0, x: 0, y: -1.5, z: 0, rx: 0, ry: 45, rz: 0, color: '#ea580c' },
+        { name: 'Head Prism', type: 'prism', diam: 4.0, len: 3.5, bevel: 0, x: 0, y: 3.0, z: 1.2, rx: 15, ry: 0, rz: 0, color: '#f97316' },
+        { name: 'Pointed Snout Pyramid', type: 'pyramid', diam: 2.4, len: 3.2, bevel: 0, x: 0, y: 2.7, z: 3.4, rx: 95, ry: 45, rz: 0, color: '#fed7aa' },
+        { name: 'Left Triangle Ear', type: 'pyramid', diam: 1.6, len: 2.5, bevel: 0, x: 1.4, y: 5.4, z: 0.8, rx: -10, ry: 20, rz: -15, color: '#9a3412' },
+        { name: 'Right Triangle Ear', type: 'pyramid', diam: 1.6, len: 2.5, bevel: 0, x: -1.4, y: 5.4, z: 0.8, rx: -10, ry: -20, rz: 15, color: '#9a3412' },
+        { name: 'Geometric Tail Pyramid', type: 'pyramid', diam: 2.6, len: 5.5, bevel: 0, x: 1.8, y: -2.5, z: -2.8, rx: -55, ry: 30, rz: -25, color: '#fb923c' }
+      ],
+      amigurumi: [
+        { name: 'Bear Belly (Sphere)', type: 'sphere', diam: 5.5, len: 6.0, bevel: 0, x: 0, y: -1.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#d97706' },
+        { name: 'Bear Head (Sphere)', type: 'sphere', diam: 5.0, len: 4.8, bevel: 0, x: 0, y: 4.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#f59e0b' },
+        { name: 'Snout Muzzle', type: 'sphere', diam: 2.2, len: 1.6, bevel: 0, x: 0, y: 3.6, z: 2.3, rx: 90, ry: 0, rz: 0, color: '#fef3c7' },
+        { name: 'Left Ear', type: 'sphere', diam: 1.8, len: 1.8, bevel: 0, x: 2.0, y: 6.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#d97706' },
+        { name: 'Right Ear', type: 'sphere', diam: 1.8, len: 1.8, bevel: 0, x: -2.0, y: 6.2, z: 0, rx: 0, ry: 0, rz: 0, color: '#d97706' },
+        { name: 'Left Arm', type: 'cylinder', diam: 1.6, len: 3.8, bevel: 0, x: 3.0, y: -0.2, z: 0.5, rx: 20, ry: 0, rz: -35, color: '#d97706' },
+        { name: 'Right Arm', type: 'cylinder', diam: 1.6, len: 3.8, bevel: 0, x: -3.0, y: -0.2, z: 0.5, rx: 20, ry: 0, rz: 35, color: '#d97706' },
+        { name: 'Left Sitting Leg', type: 'cylinder', diam: 2.0, len: 4.0, bevel: 0, x: 1.7, y: -3.2, z: 2.2, rx: 85, ry: 15, rz: 0, color: '#b45309' },
+        { name: 'Right Sitting Leg', type: 'cylinder', diam: 2.0, len: 4.0, bevel: 0, x: -1.7, y: -3.2, z: 2.2, rx: 85, ry: -15, rz: 0, color: '#b45309' }
+      ],
+      wiretree: [
+        { name: 'Wood Base Slab', type: 'cylinder', diam: 7.0, len: 1.2, bevel: 0, x: 0, y: -5.5, z: 0, rx: 0, ry: 0, rz: 0, color: '#5c4033' },
+        { name: 'Twisted Wire Trunk', type: 'wire', diam: 1.1, len: 6.5, bevel: 0, x: 0, y: -1.8, z: 0, rx: 5, ry: 0, rz: 8, color: '#d97706' },
+        { name: 'Left Canopy Branch', type: 'wire', diam: 0.65, len: 4.5, bevel: 0, x: 1.5, y: 2.5, z: 0.4, rx: 12, ry: 0, rz: -42, color: '#f59e0b' },
+        { name: 'Right Canopy Branch', type: 'wire', diam: 0.65, len: 4.2, bevel: 0, x: -1.8, y: 2.2, z: -0.4, rx: -10, ry: 0, rz: 48, color: '#f59e0b' },
+        { name: 'Center Wire Loop Canopy', type: 'torus', diam: 4.5, len: 1.1, bevel: 0, x: 0, y: 4.3, z: 0, rx: 75, ry: 0, rz: 0, color: '#fbbf24' }
+      ],
+      snowman: [
+        { name: 'Bottom Snowball / Log', type: 'sphere', diam: 6.0, len: 6.0, bevel: 0, x: 0, y: -3.5, z: 0, rx: 0, ry: 0, rz: 0, color: '#f1f5f9' },
+        { name: 'Middle Snowball / Log', type: 'sphere', diam: 4.5, len: 4.5, bevel: 0, x: 0, y: 1.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#f8fafc' },
+        { name: 'Head Snowball / Log', type: 'sphere', diam: 3.2, len: 3.2, bevel: 0, x: 0, y: 4.4, z: 0, rx: 0, ry: 0, rz: 0, color: '#ffffff' },
+        { name: 'Carrot Nose (Cone)', type: 'cone', diam: 0.8, len: 2.2, bevel: 0, x: 0, y: 4.4, z: 2.2, rx: 90, ry: 0, rz: 0, color: '#f97316' },
+        { name: 'Top Hat Brim', type: 'cylinder', diam: 4.0, len: 0.4, bevel: 0, x: 0, y: 6.0, z: 0, rx: 0, ry: 0, rz: 0, color: '#1e293b' },
+        { name: 'Top Hat Crown', type: 'cylinder', diam: 2.6, len: 2.5, bevel: 0, x: 0, y: 7.3, z: 0, rx: 0, ry: 0, rz: 0, color: '#334155' }
+      ]
+    };
+
+    function loadPreset(key) {
+      sceneParts = JSON.parse(JSON.stringify(PRESETS[key] || PRESETS.reindeer));
+      selectedIdx = 0;
+      if (key === 'amigurumi') document.getElementById('craftModeSelect').value = 'crochet';
+      else if (key === 'paperfox') document.getElementById('craftModeSelect').value = 'papercraft';
+      else if (key === 'wiretree') document.getElementById('craftModeSelect').value = 'wire';
+      else if (key === 'reindeer') document.getElementById('craftModeSelect').value = 'wood';
+      refreshStudioUI();
+    }
+
+    function addPrimitive(type) {
+      const defaults = {
+        cylinder: { name: 'New Log / Cylinder', type: 'cylinder', diam: 2.5, len: 5.0, bevel: 0, color: '#8a624a' },
+        box:      { name: 'New Paper Box / Block', type: 'box', diam: 3.0, len: 3.5, bevel: 0, color: '#38bdf8' },
+        pyramid:  { name: 'New Triangle Pyramid', type: 'pyramid', diam: 3.5, len: 4.0, bevel: 0, color: '#f97316' },
+        prism:    { name: 'New Triangle Prism', type: 'prism', diam: 3.5, len: 4.0, bevel: 0, color: '#10b981' },
+        sphere:   { name: 'New Sphere / Ball', type: 'sphere', diam: 3.5, len: 3.5, bevel: 0, color: '#f59e0b' },
+        cone:     { name: 'New Cone / Taper', type: 'cone', diam: 2.5, len: 4.0, bevel: 0, color: '#f97316' },
+        torus:    { name: 'New Wire Ring', type: 'torus', diam: 4.0, len: 0.8, bevel: 0, color: '#38bdf8' },
+        wire:     { name: 'New Wire / Twig', type: 'wire', diam: 0.5, len: 6.0, bevel: 0, color: '#d97706' }
+      };
+      sceneParts.push({ ...(defaults[type] || defaults.cylinder), x: 0, y: 2.0, z: 0, rx: 0, ry: 0, rz: 0 });
+      selectedIdx = sceneParts.length - 1;
+      refreshStudioUI();
+    }
+
+    function duplicateSelected() {
+      if (!sceneParts[selectedIdx]) return;
+      const copy = JSON.parse(JSON.stringify(sceneParts[selectedIdx]));
+      copy.name += ' (Copy)';
+      copy.x += 1.5;
+      sceneParts.push(copy);
+      selectedIdx = sceneParts.length - 1;
+      refreshStudioUI();
+    }
+
+    function deleteSelected() {
+      if (sceneParts.length <= 1) return;
+      sceneParts.splice(selectedIdx, 1);
+      selectedIdx = Math.max(0, selectedIdx - 1);
+      refreshStudioUI();
+    }
+
+    function updateSelectedProp(prop, val) {
+      const p = sceneParts[selectedIdx];
+      if (!p || (typeof val === 'number' && isNaN(val))) return;
+      p[prop] = val;
+      if (prop === 'name') renderPartList();
+      syncInspectorInputs();
+      updateCraftRecipe();
+      draw3D();
+    }
+
+    function renderPartList() {
+      const list = document.getElementById('scenePartList');
+      document.getElementById('partCount').textContent = sceneParts.length;
+      list.innerHTML = '';
+      sceneParts.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'part-item' + (idx === selectedIdx ? ' active' : '');
+        row.innerHTML = `<span>${idx + 1}. ${p.name}</span><span style="color:#94a3b8;font-family:monospace;font-size:0.74rem;">${p.diam}"×${p.len}"</span>`;
+        row.onclick = () => { selectedIdx = idx; refreshStudioUI(); };
+        list.appendChild(row);
+      });
+    }
+
+    function syncInspectorInputs() {
+      const p = sceneParts[selectedIdx];
+      if (!p) return;
+      document.getElementById('inpName').value = p.name;
+      document.getElementById('inpDiam').value = p.diam;
+      document.getElementById('sldDiam').value = p.diam;
+      document.getElementById('inpLen').value = p.len;
+      document.getElementById('sldLen').value = p.len;
+      document.getElementById('inpBevel').value = p.bevel || 0;
+      document.getElementById('sldBevel').value = p.bevel || 0;
+      document.getElementById('inpColor').value = p.color || '#8a624a';
+      document.getElementById('inpX').value = p.x;
+      document.getElementById('sldX').value = p.x;
+      document.getElementById('inpY').value = p.y;
+      document.getElementById('sldY').value = p.y;
+      document.getElementById('inpZ').value = p.z;
+      document.getElementById('sldZ').value = p.z;
+      document.getElementById('inpRx').value = p.rx;
+      document.getElementById('sldRx').value = p.rx;
+      document.getElementById('inpRy').value = p.ry;
+      document.getElementById('sldRy').value = p.ry;
+      document.getElementById('inpRz').value = p.rz;
+      document.getElementById('sldRz').value = p.rz;
+      document.getElementById('lblSizeReadout').textContent = `Ø${p.diam}" × ${p.len}"`;
+      document.getElementById('lblPosReadout').textContent = `(${p.x}, ${p.y}, ${p.z})`;
+      document.getElementById('lblRotReadout').textContent = `${p.rx}°, ${p.ry}°, ${p.rz}°`;
+    }
+
+    function updateCraftRecipe() {
+      const mode = document.getElementById('craftModeSelect').value;
+      const box = document.getElementById('craftRecipeBox');
+      let lines = [];
+
+      if (mode === 'wood') {
+        lines.push('🪵 WOODWORKING CUT LIST & JOINERY:');
+        sceneParts.forEach((p, i) => {
+          const bev = p.bevel ? ` | Miter/Bevel: ${p.bevel}°` : ' | 90° square ends';
+          lines.push(`${i + 1}. ${p.name}: Ø ${p.diam}" × ${p.len}" L${bev}`);
+        });
+      } else if (mode === 'papercraft') {
+        lines.push('📄 3D PAPERCRAFT / CARDSTOCK NET SPEC (65–110 lb Cardstock):');
+        sceneParts.forEach((p, i) => {
+          if (p.type === 'pyramid') {
+            const slant = Math.hypot(p.diam / 2, p.len).toFixed(2);
+            lines.push(`${i + 1}. ${p.name} (Pyramid Net): ${p.diam}" sq base + 4 triangles (${p.diam}" base × ${slant}" slant height) + 5 glue tabs.`);
+          } else if (p.type === 'prism') {
+            lines.push(`${i + 1}. ${p.name} (Triangle Prism Net): 3 rectangular panels (${p.diam}" × ${p.len}") + 2 equilateral end triangles + 5 glue tabs.`);
+          } else if (p.type === 'box') {
+            lines.push(`${i + 1}. ${p.name} (Box Net): Cross net with 4 walls (${p.diam}" × ${p.len}") + 2 caps (${p.diam}" × ${p.diam}") + 7 glue tabs.`);
+          } else {
+            const circ = (p.diam * Math.PI).toFixed(2);
+            lines.push(`${i + 1}. ${p.name} (Rolled Tube Net): Rectangle ${circ}" W × ${p.len}" H + 0.4" overlap seam tab + 2 circle end caps.`);
+          }
+        });
+        lines.push('\nTip: Switch to Tab 2 ("Paper Shapes & Origami Folding") to view & print ready-to-cut unfolded nets!');
+      } else if (mode === 'crochet') {
+        lines.push('🧶 CROCHET AMIGURUMI PATTERN (~4.5 sc/in):');
+        sceneParts.forEach((p, i) => {
+          const maxSts = Math.max(6, Math.round(p.diam * Math.PI * 4.2 / 6) * 6);
+          const rounds = Math.max(3, Math.round(p.len * 4.5));
+          lines.push(`${i + 1}. ${p.name}: MR 6 sc, inc to (${maxSts} sts). Work ${rounds} rnds. Stuff & close.`);
+        });
+      } else if (mode === 'knitting') {
+        lines.push('🥢 KNITTING RECIPE (5 sts × 7 rows / in):');
+        sceneParts.forEach((p, i) => {
+          const castOn = Math.max(8, Math.round(p.diam * Math.PI * 4.8));
+          const rows = Math.max(4, Math.round(p.len * 7));
+          lines.push(`${i + 1}. ${p.name}: Cast on ${castOn} sts, work ${rows} rows (${p.len}").`);
+        });
+      } else {
+        lines.push('➰ WIRE ARMATURE CUT SPEC:');
+        sceneParts.forEach((p, i) => {
+          const allowance = +(p.len * 1.35 + 2.0).toFixed(1);
+          lines.push(`${i + 1}. ${p.name}: Cut ${allowance}" of 12–16 AWG wire (for ${p.len}" span).`);
+        });
+      }
+      box.textContent = lines.join('\n');
+    }
+
+    function copyRecipe() {
+      navigator.clipboard.writeText(document.getElementById('craftRecipeBox').textContent);
+    }
+
+    function refreshStudioUI() {
+      renderPartList();
+      syncInspectorInputs();
+      updateCraftRecipe();
+      draw3D();
+    }
+
+    function rotPt(pt, rx, ry, rz) {
+      let { x, y, z } = pt;
+      if (rz) { const c = Math.cos(rz), s = Math.sin(rz); const nx = x * c - y * s, ny = x * s + y * c; x = nx; y = ny; }
+      if (rx) { const c = Math.cos(rx), s = Math.sin(rx); const ny = y * c - z * s, nz = y * s + z * c; y = ny; z = nz; }
+      if (ry) { const c = Math.cos(ry), s = Math.sin(ry); const nx = x * c + z * s, nz = -x * s + z * c; x = nx; z = nz; }
+      return { x, y, z };
+    }
+
+    function proj3D(pt, w, h) {
+      let p = rotPt(pt, 0, camRotY, 0);
+      p = rotPt(p, camRotX, 0, 0);
+      const scale = (46 / (44 - p.z)) * camZoom;
+      return { x: w * 0.5 + p.x * scale, y: h * 0.56 - p.y * scale, z: p.z, scale };
+    }
+
+    function buildPartFaces(part, partIdx, exFactor) {
+      const faces = [];
+      const r = part.diam / 2, halfL = part.len / 2;
+      const rx = (part.rx || 0) * Math.PI / 180, ry = (part.ry || 0) * Math.PI / 180, rz = (part.rz || 0) * Math.PI / 180;
+      const bevelSlope = Math.tan(((part.bevel || 0) * Math.PI) / 180);
+      const exX = part.x * (1 + exFactor * 0.45), exY = part.y * (1 + exFactor * 0.45), exZ = part.z * (1 + exFactor * 0.45);
+      const toWorld = localPt => {
+        const q = rotPt(localPt, rx, ry, rz);
+        return { x: q.x + exX, y: q.y + exY, z: q.z + exZ };
+      };
+      const baseColor = part.color || '#8a624a';
+      const capColor = '#e2c391';
+
+      if (part.type === 'cylinder' || part.type === 'wire' || part.type === 'cone') {
+        const segs = part.type === 'wire' ? 8 : 16;
+        const rTop = part.type === 'cone' ? 0.04 : r;
+        const ring0 = [], ring1 = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          const x0 = Math.cos(a) * r, z0 = Math.sin(a) * r;
+          const x1 = Math.cos(a) * rTop, z1 = Math.sin(a) * rTop;
+          ring0.push(toWorld({ x: x0, y: -halfL, z: z0 }));
+          ring1.push(toWorld({ x: x1, y: halfL - z1 * bevelSlope * 0.6, z: z1 }));
+        }
+        for (let i = 0; i < segs; i++) {
+          const nxt = (i + 1) % segs;
+          faces.push({ partIdx, verts: [ring0[i], ring1[i], ring1[nxt], ring0[nxt]], color: baseColor, isCap: false });
+        }
+        faces.push({ partIdx, verts: [...ring0].reverse(), color: part.type === 'cylinder' ? capColor : baseColor, isCap: true });
+        faces.push({ partIdx, verts: ring1, color: part.type === 'cylinder' ? capColor : baseColor, isCap: true });
+      } else if (part.type === 'pyramid') {
+        // 4-sided pyramid (great for paper crafting & origami spikes)
+        const b0 = toWorld({ x: -r, y: -halfL, z: -r });
+        const b1 = toWorld({ x: r,  y: -halfL, z: -r });
+        const b2 = toWorld({ x: r,  y: -halfL, z: r });
+        const b3 = toWorld({ x: -r, y: -halfL, z: r });
+        const apex = toWorld({ x: 0, y: halfL, z: 0 });
+        faces.push({ partIdx, verts: [b0, b1, apex], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b1, b2, apex], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b2, b3, apex], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b3, b0, apex], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b3, b2, b1, b0], color: baseColor, isCap: true });
+      } else if (part.type === 'prism') {
+        // Triangular prism wedge
+        const t0 = toWorld({ x: -r, y: halfL, z: r * 0.7 });
+        const t1 = toWorld({ x: r,  y: halfL, z: r * 0.7 });
+        const t2 = toWorld({ x: 0,  y: halfL, z: -r });
+        const b0 = toWorld({ x: -r, y: -halfL, z: r * 0.7 });
+        const b1 = toWorld({ x: r,  y: -halfL, z: r * 0.7 });
+        const b2 = toWorld({ x: 0,  y: -halfL, z: -r });
+        faces.push({ partIdx, verts: [b0, b1, t1, t0], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b1, b2, t2, t1], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [b2, b0, t0, t2], color: baseColor, isCap: false });
+        faces.push({ partIdx, verts: [t0, t1, t2], color: baseColor, isCap: true });
+        faces.push({ partIdx, verts: [b2, b1, b0], color: baseColor, isCap: true });
+      } else if (part.type === 'sphere') {
+        const lat = 8, lon = 14;
+        for (let i = 0; i < lat; i++) {
+          const a0 = (i / lat - 0.5) * Math.PI, a1 = ((i + 1) / lat - 0.5) * Math.PI;
+          for (let j = 0; j < lon; j++) {
+            const b0 = (j / lon) * Math.PI * 2, b1 = ((j + 1) / lon) * Math.PI * 2;
+            const pt = (a, b) => toWorld({ x: Math.cos(a) * Math.cos(b) * r, y: Math.sin(a) * halfL, z: Math.cos(a) * Math.sin(b) * r });
+            faces.push({ partIdx, verts: [pt(a0,b0), pt(a1,b0), pt(a1,b1), pt(a0,b1)], color: baseColor, isCap: false });
+          }
+        }
+      } else if (part.type === 'box') {
+        const v = [
+          toWorld({ x: -r, y: -halfL, z: -r }), toWorld({ x: r, y: -halfL, z: -r }),
+          toWorld({ x: r, y: halfL, z: -r }),  toWorld({ x: -r, y: halfL, z: -r }),
+          toWorld({ x: -r, y: -halfL, z: r }),  toWorld({ x: r, y: -halfL, z: r }),
+          toWorld({ x: r, y: halfL, z: r }),   toWorld({ x: -r, y: halfL, z: r })
+        ];
+        [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]].forEach(idxs => {
+          faces.push({ partIdx, verts: idxs.map(k => v[k]), color: baseColor, isCap: false });
+        });
+      } else if (part.type === 'torus') {
+        const R = r, tubeR = Math.max(0.2, part.len / 2);
+        for (let i = 0; i < 14; i++) {
+          const u0 = (i / 14) * Math.PI * 2, u1 = ((i + 1) / 14) * Math.PI * 2;
+          for (let j = 0; j < 8; j++) {
+            const v0 = (j / 8) * Math.PI * 2, v1 = ((j + 1) / 8) * Math.PI * 2;
+            const pt = (u, v) => toWorld({ x: (R + tubeR * Math.cos(v)) * Math.cos(u), y: tubeR * Math.sin(v), z: (R + tubeR * Math.cos(v)) * Math.sin(u) });
+            faces.push({ partIdx, verts: [pt(u0,v0), pt(u1,v0), pt(u1,v1), pt(u0,v1)], color: baseColor, isCap: false });
+          }
+        }
+      }
+      return faces;
+    }
+
+    function shadeHex(hex, factor) {
+      const h = (hex || '#8a624a').replace('#', '');
+      const n = parseInt(h, 16) || 0x8a624a;
+      const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
+      const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * factor)));
+      const b = Math.min(255, Math.max(0, Math.round((n & 255) * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function calcNormal(verts) {
+      if (verts.length < 3) return { x: 0, y: 1, z: 0 };
+      const a = verts[0], b = verts[1], c = verts[2];
+      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+      const vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      return { x: nx / len, y: ny / len, z: nz / len };
+    }
+
+    function draw3D() {
+      const rect = studioCanvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      studioCanvas.width = Math.round(rect.width * dpr);
+      studioCanvas.height = Math.round(rect.height * dpr);
+      sctx.save();
+      sctx.scale(dpr, dpr);
+      const w = rect.width, h = rect.height;
+      sctx.clearRect(0, 0, w, h);
+
+      const groundY = -8.5;
+      sctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      sctx.lineWidth = 1;
+      for (let g = -8; g <= 8; g += 2) {
+        const p1 = proj3D({ x: g, y: groundY, z: -8 }, w, h), p2 = proj3D({ x: g, y: groundY, z: 8 }, w, h);
+        sctx.beginPath(); sctx.moveTo(p1.x, p1.y); sctx.lineTo(p2.x, p2.y); sctx.stroke();
+        const p3 = proj3D({ x: -8, y: groundY, z: g }, w, h), p4 = proj3D({ x: 8, y: groundY, z: g }, w, h);
+        sctx.beginPath(); sctx.moveTo(p3.x, p3.y); sctx.lineTo(p4.x, p4.y); sctx.stroke();
+      }
+
+      const exFactor = parseFloat(document.getElementById('explode3D').value || 0) / 100;
+      let allFaces = [];
+      sceneParts.forEach((p, idx) => allFaces.push(...buildPartFaces(p, idx, exFactor)));
+
+      const light = { x: 0.45, y: 0.75, z: 0.48 };
+      const projected = allFaces.map(f => {
+        const pv = f.verts.map(v => proj3D(v, w, h));
+        const avgZ = pv.reduce((s, v) => s + v.z, 0) / pv.length;
+        const n = calcNormal(f.verts);
+        const dot = Math.abs(n.x * light.x + n.y * light.y + n.z * light.z);
+        return { ...f, pv, avgZ, fill: shadeHex(f.color, f.isCap ? 0.85 + dot * 0.25 : 0.55 + dot * 0.55) };
+      });
+      projected.sort((a, b) => a.avgZ - b.avgZ);
+      lastRenderedFaces = projected;
+
+      projected.forEach(f => {
+        const isSel = f.partIdx === selectedIdx;
+        sctx.beginPath();
+        f.pv.forEach((v, i) => { if (i === 0) sctx.moveTo(v.x, v.y); else sctx.lineTo(v.x, v.y); });
+        sctx.closePath();
+        sctx.fillStyle = f.fill;
+        sctx.fill();
+        sctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.85)' : 'rgba(15, 23, 42, 0.28)';
+        sctx.lineWidth = isSel ? 1.3 : 0.5;
+        sctx.stroke();
+      });
+
+      // Draw Interactive 3D Transform Gizmo on Selected Part
+      currentGizmoHandles = [];
+      const sel = sceneParts[selectedIdx];
+      if (sel) {
+        const origin3D = {
+          x: sel.x * (1 + exFactor * 0.45),
+          y: sel.y * (1 + exFactor * 0.45),
+          z: sel.z * (1 + exFactor * 0.45)
+        };
+        const pOrigin = proj3D(origin3D, w, h);
+        const armLen = Math.max(2.6, Math.max(sel.diam, sel.len) * 0.55 + 1.2);
+        const axes = [
+          { id: 'x', dir: { x: armLen, y: 0, z: 0 }, color: '#ef4444', hoverColor: '#fca5a5', lbl: gizmoMode === 'rotate' ? 'Rx' : (gizmoMode === 'scale' ? 'Width' : '+X') },
+          { id: 'y', dir: { x: 0, y: armLen, z: 0 }, color: '#22c55e', hoverColor: '#86efac', lbl: gizmoMode === 'rotate' ? 'Ry' : (gizmoMode === 'scale' ? 'Len' : '+Y') },
+          { id: 'z', dir: { x: 0, y: 0, z: armLen }, color: '#3b82f6', hoverColor: '#93c5fd', lbl: gizmoMode === 'rotate' ? 'Rz' : (gizmoMode === 'scale' ? 'Bevel' : '+Z') }
+        ];
+
+        axes.forEach(ax => {
+          const tip3D = { x: origin3D.x + ax.dir.x, y: origin3D.y + ax.dir.y, z: origin3D.z + ax.dir.z };
+          const pTip = proj3D(tip3D, w, h);
+          const isHot = hoveredGizmoAxis === ax.id || activeGizmoAxis === ax.id;
+          const col = isHot ? ax.hoverColor : ax.color;
+
+          // Axis stem
+          sctx.save();
+          sctx.strokeStyle = col;
+          sctx.lineWidth = isHot ? 3.5 : 2.4;
+          if (gizmoMode === 'rotate') sctx.setLineDash([4, 3]);
+          sctx.beginPath();
+          sctx.moveTo(pOrigin.x, pOrigin.y);
+          sctx.lineTo(pTip.x, pTip.y);
+          sctx.stroke();
+          sctx.setLineDash([]);
+
+          // Handle tip shape based on gizmoMode
+          sctx.fillStyle = col;
+          if (gizmoMode === 'move') {
+            // Arrow circle + directional cone feel
+            sctx.beginPath();
+            sctx.arc(pTip.x, pTip.y, isHot ? 9 : 7, 0, Math.PI * 2);
+            sctx.fill();
+            sctx.strokeStyle = '#0b0f19';
+            sctx.lineWidth = 1.5;
+            sctx.stroke();
+          } else if (gizmoMode === 'rotate') {
+            // Ring / Donut handle
+            sctx.beginPath();
+            sctx.arc(pTip.x, pTip.y, isHot ? 10 : 8, 0, Math.PI * 2);
+            sctx.lineWidth = 3;
+            sctx.strokeStyle = col;
+            sctx.stroke();
+            sctx.fillStyle = '#0b0f19';
+            sctx.beginPath();
+            sctx.arc(pTip.x, pTip.y, 4, 0, Math.PI * 2);
+            sctx.fill();
+          } else if (gizmoMode === 'scale') {
+            // Cube handle
+            const sz = isHot ? 15 : 12;
+            sctx.fillRect(pTip.x - sz / 2, pTip.y - sz / 2, sz, sz);
+            sctx.strokeStyle = '#0b0f19';
+            sctx.lineWidth = 1.5;
+            sctx.strokeRect(pTip.x - sz / 2, pTip.y - sz / 2, sz, sz);
+          }
+
+          // Axis label pill
+          sctx.font = 'bold 10px sans-serif';
+          sctx.fillStyle = '#ffffff';
+          sctx.textAlign = 'center';
+          sctx.textBaseline = 'middle';
+          sctx.fillText(ax.id.toUpperCase(), pTip.x, pTip.y);
+          sctx.restore();
+
+          currentGizmoHandles.push({
+            id: ax.id,
+            x: pTip.x,
+            y: pTip.y,
+            r: 14,
+            vecX: pTip.x - pOrigin.x,
+            vecY: pTip.y - pOrigin.y
+          });
+        });
+
+        // Center free-drag handle (white/cyan hub)
+        const isCenterHot = hoveredGizmoAxis === 'center' || activeGizmoAxis === 'center';
+        sctx.beginPath();
+        sctx.arc(pOrigin.x, pOrigin.y, isCenterHot ? 8 : 6, 0, Math.PI * 2);
+        sctx.fillStyle = isCenterHot ? '#38bdf8' : '#ffffff';
+        sctx.fill();
+        sctx.strokeStyle = '#0b0f19';
+        sctx.lineWidth = 1.8;
+        sctx.stroke();
+        currentGizmoHandles.push({ id: 'center', x: pOrigin.x, y: pOrigin.y, r: 11, vecX: 1, vecY: 0 });
+      }
+
+      sctx.restore();
+    }
+
+    function setCamera(ry, rx) { camRotY = ry; camRotX = rx; draw3D(); }
+
+    function pointInPoly(px, py, verts) {
+      let inside = false;
+      for (let i = 0, j = verts.length - 1; i < verts.length; j = i++) {
+        const xi = verts[i].x, yi = verts[i].y;
+        const xj = verts[j].x, yj = verts[j].y;
+        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function hitTestGizmo(mx, my) {
+      for (const h of currentGizmoHandles) {
+        if (Math.hypot(mx - h.x, my - h.y) <= h.r) return h;
+      }
+      return null;
+    }
+
+    function hitTestPart(mx, my) {
+      // Iterate front-to-back (end of lastRenderedFaces to start)
+      for (let i = lastRenderedFaces.length - 1; i >= 0; i--) {
+        const f = lastRenderedFaces[i];
+        if (pointInPoly(mx, my, f.pv)) return f.partIdx;
+      }
+      return -1;
+    }
+
+    studioCanvas.addEventListener('pointerdown', e => {
+      const rect = studioCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      prevMX = e.clientX;
+      prevMY = e.clientY;
+      studioCanvas.setPointerCapture(e.pointerId);
+
+      // 1. Check if clicking a 3D Gizmo Handle first
+      const gHit = hitTestGizmo(mx, my);
+      if (gHit) {
+        activeGizmoAxis = gHit.id;
+        draw3D();
+        return;
+      }
+
+      // 2. Check if clicking any 3D Shape in the scene to select it
+      const clickedPart = hitTestPart(mx, my);
+      if (clickedPart !== -1 && clickedPart !== selectedIdx) {
+        selectedIdx = clickedPart;
+        refreshStudioUI();
+        return;
+      }
+
+      // 3. Otherwise orbit camera
+      isOrbiting = true;
+    });
+
+    studioCanvas.addEventListener('pointermove', e => {
+      const rect = studioCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const dx = e.clientX - prevMX;
+      const dy = e.clientY - prevMY;
+
+      if (activeGizmoAxis && sceneParts[selectedIdx]) {
+        const p = sceneParts[selectedIdx];
+        const handle = currentGizmoHandles.find(h => h.id === activeGizmoAxis);
+        prevMX = e.clientX;
+        prevMY = e.clientY;
+
+        if (activeGizmoAxis === 'center') {
+          // Free screen-plane move or uniform scale
+          if (gizmoMode === 'scale') {
+            const delta = (dx - dy) * 0.03;
+            p.diam = +Math.max(0.2, p.diam + delta).toFixed(2);
+            p.len = +Math.max(0.2, p.len + delta).toFixed(2);
+          } else {
+            const cosY = Math.cos(-camRotY), sinY = Math.sin(-camRotY);
+            p.x = +(p.x + (dx * cosY) * 0.04).toFixed(2);
+            p.z = +(p.z + (dx * sinY) * 0.04).toFixed(2);
+            p.y = +(p.y - dy * 0.04).toFixed(2);
+          }
+        } else if (handle) {
+          // Project mouse delta onto the 2D screen vector of the 3D axis
+          const len = Math.hypot(handle.vecX, handle.vecY) || 1;
+          const projDelta = (dx * handle.vecX + dy * handle.vecY) / len;
+
+          if (gizmoMode === 'move') {
+            const step = projDelta * 0.045;
+            p[activeGizmoAxis] = +(p[activeGizmoAxis] + step).toFixed(2);
+          } else if (gizmoMode === 'rotate') {
+            const rotProp = activeGizmoAxis === 'x' ? 'rx' : (activeGizmoAxis === 'y' ? 'ry' : 'rz');
+            let nextAngle = Math.round(p[rotProp] + (dx - dy) * 0.8);
+            if (nextAngle > 180) nextAngle -= 360;
+            if (nextAngle < -180) nextAngle += 360;
+            p[rotProp] = nextAngle;
+          } else if (gizmoMode === 'scale') {
+            const step = projDelta * 0.04;
+            if (activeGizmoAxis === 'x') p.diam = +Math.max(0.2, p.diam + step).toFixed(2);
+            else if (activeGizmoAxis === 'y') p.len = +Math.max(0.2, p.len + step).toFixed(2);
+            else if (activeGizmoAxis === 'z') p.bevel = Math.max(-60, Math.min(60, Math.round((p.bevel || 0) + projDelta * 0.4)));
+          }
+        }
+        syncInspectorInputs();
+        renderPartList();
+        updateCraftRecipe();
+        draw3D();
+        return;
+      }
+
+      if (isOrbiting) {
+        camRotY += dx * 0.01;
+        camRotX = Math.max(-1.3, Math.min(1.3, camRotX + dy * 0.01));
+        prevMX = e.clientX;
+        prevMY = e.clientY;
+        draw3D();
+        return;
+      }
+
+      // Hover state for gizmo handles
+      const gHover = hitTestGizmo(mx, my);
+      const nextHover = gHover ? gHover.id : null;
+      if (nextHover !== hoveredGizmoAxis) {
+        hoveredGizmoAxis = nextHover;
+        studioCanvas.style.cursor = nextHover ? 'pointer' : 'grab';
+        draw3D();
+      }
+    });
+
+    studioCanvas.addEventListener('pointerup', () => {
+      isOrbiting = false;
+      activeGizmoAxis = null;
+      draw3D();
+    });
+
+    // Keyboard shortcuts: W (Move), E (Rotate), R (Scale), Arrow keys (Nudge), Delete
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const p = sceneParts[selectedIdx];
+      if (!p) return;
+      if (e.key === 'w' || e.key === 'W') setGizmoMode('move');
+      else if (e.key === 'e' || e.key === 'E') setGizmoMode('rotate');
+      else if (e.key === 'r' || e.key === 'R') setGizmoMode('scale');
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); p.x = +(p.x - 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); p.x = +(p.x + 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); p.y = +(p.y + 0.25).toFixed(2); refreshStudioUI(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); p.y = +(p.y - 0.25).toFixed(2); refreshStudioUI(); }
+    });
+    studioCanvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(7, Math.min(30, camZoom - e.deltaY * 0.012)); draw3D(); }, { passive: false });
+
+    function exportOBJ() {
+      let obj = '# CraftStudio 3D Model Export (.OBJ)\n';
+      let vOffset = 1;
+      sceneParts.forEach((p, idx) => {
+        obj += `o Part_${idx + 1}_${p.name.replace(/[^a-zA-Z0-9]/g, '_')}\n`;
+        buildPartFaces(p, idx, 0).forEach(f => {
+          f.verts.forEach(v => { obj += `v ${v.x.toFixed(4)} ${v.y.toFixed(4)} ${v.z.toFixed(4)}\n`; });
+          obj += `f ${f.verts.map((_, k) => vOffset + k).join(' ')}\n`;
+          vOffset += f.verts.length;
+        });
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([obj], { type: 'text/plain' }));
+      a.download = 'craftstudio_model.obj';
+      a.click();
+    }
+
+    // =========================================================================
+    // MODULE 2: PAPER SHAPES (UNFOLDED NETS) & ORIGAMI FOLDING STUDIO
+    // =========================================================================
+    const paperCanvas = document.getElementById('paperNetCanvas');
+    const ppctx = paperCanvas.getContext('2d');
+
+    function updatePaperUI() {
+      const cat = document.getElementById('paperCategorySelect').value;
+      document.getElementById('paperNetControls').style.display = cat === 'net' ? 'flex' : 'none';
+      document.getElementById('origamiControls').style.display = cat === 'origami' ? 'flex' : 'none';
+      drawPaperStudio();
+    }
+
+    function drawGlueTab(ctx, x1, y1, x2, y2, outSign = 1, depth = 12) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * outSign, ny = (dx / len) * outSign;
+      const tx1 = x1 + dx * 0.15 + nx * depth, ty1 = y1 + dy * 0.15 + ny * depth;
+      const tx2 = x1 + dx * 0.85 + nx * depth, ty2 = y1 + dy * 0.85 + ny * depth;
+      ctx.save();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(tx1, ty1);
+      ctx.lineTo(tx2, ty2);
+      ctx.lineTo(x2, y2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCreaseLine(ctx, x1, y1, x2, y2, type) {
+      ctx.save();
+      if (type === 'cut') {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([]);
+      } else if (type === 'mountain') {
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 4]);
+      } else if (type === 'valley') {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 3, 2, 3]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPaperStudio() {
+      const cat = document.getElementById('paperCategorySelect').value;
+      const pw = parseFloat(document.getElementById('inpPaperW').value) || 3.0;
+      const ph = parseFloat(document.getElementById('inpPaperH').value) || 3.5;
+      const foldT = (parseFloat(document.getElementById('inpFoldPct').value) || 0) / 100;
+      const withTabs = document.getElementById('chkGlueTabs').checked;
+
+      ppctx.fillStyle = '#ffffff';
+      ppctx.fillRect(0, 0, paperCanvas.width, paperCanvas.height);
+
+      // Divider between Top (2D Printable Net / Crease Pattern) and Bottom (3D Folding Simulation)
+      ppctx.strokeStyle = '#cbd5e1';
+      ppctx.lineWidth = 1;
+      ppctx.beginPath();
+      ppctx.moveTo(16, 275);
+      ppctx.lineTo(paperCanvas.width - 16, 275);
+      ppctx.stroke();
+
+      const steps = [];
+
+      if (cat === 'net') {
+        const shape = document.getElementById('paperShapeSelect').value;
+        const s = 38; // scale pixels per unit for clear net layout
+        const W = Math.min(62, pw * 15);
+        const H = Math.min(68, ph * 15);
+
+        if (shape === 'box') {
+          // Cross-shaped 6-face Box Net
+          const ox = 190, oy = 115;
+          const rects = [
+            { x: ox, y: oy, w: W, h: W, lbl: 'Base' },
+            { x: ox - H, y: oy, w: H, h: W, lbl: 'Left' },
+            { x: ox + W, y: oy, w: H, h: W, lbl: 'Right' },
+            { x: ox, y: oy - H, w: W, h: H, lbl: 'Front' },
+            { x: ox, y: oy + W, w: W, h: H, lbl: 'Back' },
+            { x: ox + W + H, y: oy, w: W, h: W, lbl: 'Lid' }
+          ];
+          if (withTabs) {
+            drawGlueTab(ppctx, ox - H, oy, ox, oy, -1, 10);
+            drawGlueTab(ppctx, ox, oy + W, ox - H, oy + W, -1, 10);
+            drawGlueTab(ppctx, ox + W, oy, ox + W + H, oy, -1, 10);
+            drawGlueTab(ppctx, ox + W + H, oy + W, ox + W, oy + W, -1, 10);
+            drawGlueTab(ppctx, ox + W + H + W, oy, ox + W + H + W, oy + W, -1, 10);
+          }
+          rects.forEach(r => {
+            ppctx.fillStyle = '#fff7ed';
+            ppctx.fillRect(r.x, r.y, r.w, r.h);
+            ppctx.strokeStyle = '#0f172a';
+            ppctx.lineWidth = 1.8;
+            ppctx.strokeRect(r.x, r.y, r.w, r.h);
+            ppctx.fillStyle = '#475569';
+            ppctx.font = '600 10px sans-serif';
+            ppctx.textAlign = 'center';
+            ppctx.fillText(r.lbl, r.x + r.w / 2, r.y + r.h / 2 + 3);
+          });
+          // Valley fold inner seams
+          drawCreaseLine(ppctx, ox, oy, ox + W, oy, 'valley');
+          drawCreaseLine(ppctx, ox, oy + W, ox + W, oy + W, 'valley');
+          drawCreaseLine(ppctx, ox, oy, ox, oy + W, 'valley');
+          drawCreaseLine(ppctx, ox + W, oy, ox + W, oy + W, 'valley');
+          drawCreaseLine(ppctx, ox + W + H, oy, ox + W + H, oy + W, 'valley');
+
+          steps.push(`📦 PAPER BOX / CUBE NET (${pw}" W × ${pw}" D × ${ph}" H):`);
+          steps.push(`1. Print or lay out on 80lb+ cardstock. Outer perimeter is ${+(pw * 2 + ph * 2 + 0.5).toFixed(1)}" × ${+(pw + ph * 2).toFixed(1)}".`);
+          steps.push('2. Cut along all solid black outer lines, including the trapezoid glue tabs.');
+          steps.push('3. Score along all blue dash-dot lines with a bone folder or butter knife back.');
+          steps.push('4. Fold all 4 walls and tabs inward 90° (Valley Folds) and glue tabs to inside walls.');
+        } else if (shape === 'pyramid') {
+          // Square base + 4 star triangles unfolding outward
+          const cx = 310, cy = 135;
+          const half = W * 0.52;
+          const slant = H * 1.05;
+          const corners = [
+            { x: cx - half, y: cy - half },
+            { x: cx + half, y: cy - half },
+            { x: cx + half, y: cy + half },
+            { x: cx - half, y: cy + half }
+          ];
+          const tips = [
+            { x: cx, y: cy - half - slant },
+            { x: cx + half + slant, y: cy },
+            { x: cx, y: cy + half + slant },
+            { x: cx - half - slant, y: cy }
+          ];
+          // Draw base
+          ppctx.fillStyle = '#fef3c7';
+          ppctx.fillRect(cx - half, cy - half, half * 2, half * 2);
+          // 4 Triangle flaps
+          for (let i = 0; i < 4; i++) {
+            const c1 = corners[i], c2 = corners[(i + 1) % 4], tip = tips[i];
+            if (withTabs) drawGlueTab(ppctx, c1.x, c1.y, tip.x, tip.y, -1, 9);
+            ppctx.fillStyle = '#ffedd5';
+            ppctx.beginPath();
+            ppctx.moveTo(c1.x, c1.y);
+            ppctx.lineTo(tip.x, tip.y);
+            ppctx.lineTo(c2.x, c2.y);
+            ppctx.closePath();
+            ppctx.fill();
+            drawCreaseLine(ppctx, c1.x, c1.y, tip.x, tip.y, 'cut');
+            drawCreaseLine(ppctx, tip.x, tip.y, c2.x, c2.y, 'cut');
+            drawCreaseLine(ppctx, c1.x, c1.y, c2.x, c2.y, 'valley');
+          }
+          steps.push(`🔺 TRIANGULAR / SQUARE PYRAMID NET (Base ${pw}" × Height ${ph}"):`);
+          steps.push(`1. Slant height of each triangle face: ${Math.hypot(pw / 2, ph).toFixed(2)}".`);
+          steps.push('2. Cut out the 4-pointed star net along solid outer lines (keep the 4 side glue tabs).');
+          steps.push('3. Score the 4 inner square base lines (blue dash-dot) and fold all 4 triangles up to meet at the apex.');
+        } else if (shape === 'tetra') {
+          // 4 equilateral triangles arranged in a larger triangle net
+          const cx = 310, cy = 155, side = W * 1.15;
+          const hTri = side * Math.sqrt(3) / 2;
+          const pTop = { x: cx, y: cy - hTri };
+          const pBL  = { x: cx - side, y: cy + hTri };
+          const pBR  = { x: cx + side, y: cy + hTri };
+          const mL   = { x: cx - side / 2, y: cy };
+          const mR   = { x: cx + side / 2, y: cy };
+          const mB   = { x: cx, y: cy + hTri };
+
+          if (withTabs) {
+            drawGlueTab(ppctx, pTop.x, pTop.y, mL.x, mL.y, -1, 9);
+            drawGlueTab(ppctx, mR.x, mR.y, pBR.x, pBR.y, 1, 9);
+            drawGlueTab(ppctx, pBL.x, pBL.y, mB.x, mB.y, 1, 9);
+          }
+
+          ppctx.fillStyle = '#e0f2fe';
+          ppctx.beginPath();
+          ppctx.moveTo(pTop.x, pTop.y);
+          ppctx.lineTo(pBR.x, pBR.y);
+          ppctx.lineTo(pBL.x, pBL.y);
+          ppctx.closePath();
+          ppctx.fill();
+          drawCreaseLine(ppctx, pTop.x, pTop.y, pBR.x, pBR.y, 'cut');
+          drawCreaseLine(ppctx, pBR.x, pBR.y, pBL.x, pBL.y, 'cut');
+          drawCreaseLine(ppctx, pBL.x, pBL.y, pTop.x, pTop.y, 'cut');
+          // Inner triangle valley creases
+          drawCreaseLine(ppctx, mL.x, mL.y, mR.x, mR.y, 'valley');
+          drawCreaseLine(ppctx, mR.x, mR.y, mB.x, mB.y, 'valley');
+          drawCreaseLine(ppctx, mB.x, mB.y, mL.x, mL.y, 'valley');
+
+          steps.push(`📐 EQUILATERAL TETRAHEDRON (4 Triangle Faces, Side = ${pw}"):`);
+          steps.push(`1. Draw or print a large equilateral triangle of side ${+(pw * 2).toFixed(2)}".`);
+          steps.push('2. Connect the midpoints of the 3 outer sides to form 4 equal inner triangles.');
+          steps.push('3. Score the 3 inner midpoint lines (Valley Folds) and fold the 3 outer corner triangles up to meet at the top point.');
+        } else if (shape === 'prism') {
+          // 3 side-by-side rectangles + top/bottom triangles on middle rectangle
+          const cx = 310, cy = 135;
+          const rw = W * 0.85, rh = H * 1.1;
+          const triH = rw * 0.866;
+          for (let i = -1; i <= 1; i++) {
+            const rx = cx + i * rw - rw / 2, ry = cy - rh / 2;
+            ppctx.fillStyle = '#ecfdf5';
+            ppctx.fillRect(rx, ry, rw, rh);
+            drawCreaseLine(ppctx, rx, ry, rx + rw, ry, i === 0 ? 'valley' : 'cut');
+            drawCreaseLine(ppctx, rx, ry + rh, rx + rw, ry + rh, i === 0 ? 'valley' : 'cut');
+          }
+          if (withTabs) drawGlueTab(ppctx, cx + 1.5 * rw, cy - rh / 2, cx + 1.5 * rw, cy + rh / 2, -1, 10);
+          drawCreaseLine(ppctx, cx - 1.5 * rw, cy - rh / 2, cx - 1.5 * rw, cy + rh / 2, 'cut');
+          drawCreaseLine(ppctx, cx - 0.5 * rw, cy - rh / 2, cx - 0.5 * rw, cy + rh / 2, 'valley');
+          drawCreaseLine(ppctx, cx + 0.5 * rw, cy - rh / 2, cx + 0.5 * rw, cy + rh / 2, 'valley');
+          drawCreaseLine(ppctx, cx + 1.5 * rw, cy - rh / 2, cx + 1.5 * rw, cy + rh / 2, 'valley');
+
+          // Top & bottom triangles
+          [[-1, cy - rh / 2, cy - rh / 2 - triH], [1, cy + rh / 2, cy + rh / 2 + triH]].forEach(([dir, baseY, tipY]) => {
+            ppctx.fillStyle = '#d1fae5';
+            ppctx.beginPath();
+            ppctx.moveTo(cx - rw / 2, baseY);
+            ppctx.lineTo(cx, tipY);
+            ppctx.lineTo(cx + rw / 2, baseY);
+            ppctx.closePath();
+            ppctx.fill();
+            drawCreaseLine(ppctx, cx - rw / 2, baseY, cx, tipY, 'cut');
+            drawCreaseLine(ppctx, cx, tipY, cx + rw / 2, baseY, 'cut');
+          });
+          steps.push(`⛺ TRIANGULAR PRISM / ROOF WEDGE (${pw}" Tri Side × ${ph}" Length):`);
+          steps.push('1. Cut the 3 connected rectangular panels and the 2 end-cap triangles.');
+          steps.push('2. Score the 2 vertical interior panel seams and the 2 triangle base seams.');
+          steps.push('3. Fold panels 60° inward to form a triangle tunnel and glue the side flap.');
+        } else {
+          // Cylinder unrolled sheet with sawtooth radial tabs + 2 circular end caps
+          const cx = 290, cy = 135;
+          const rw = W * 2.4, rh = H * 1.1;
+          const rx = cx - rw / 2, ry = cy - rh / 2;
+          ppctx.fillStyle = '#f1f5f9';
+          ppctx.fillRect(rx, ry, rw, rh);
+          drawCreaseLine(ppctx, rx, ry, rx + rw, ry, 'valley');
+          drawCreaseLine(ppctx, rx, ry + rh, rx + rw, ry + rh, 'valley');
+          drawCreaseLine(ppctx, rx, ry, rx, ry + rh, 'cut');
+          drawCreaseLine(ppctx, rx + rw, ry, rx + rw, ry + rh, 'valley');
+          if (withTabs) {
+            drawGlueTab(ppctx, rx + rw, ry, rx + rw, ry + rh, -1, 12);
+            const teeth = 10, tw = rw / teeth;
+            for (let i = 0; i < teeth; i++) {
+              ppctx.beginPath();
+              ppctx.moveTo(rx + i * tw, ry);
+              ppctx.lineTo(rx + (i + 0.5) * tw, ry - 9);
+              ppctx.lineTo(rx + (i + 1) * tw, ry);
+              ppctx.moveTo(rx + i * tw, ry + rh);
+              ppctx.lineTo(rx + (i + 0.5) * tw, ry + rh + 9);
+              ppctx.lineTo(rx + (i + 1) * tw, ry + rh);
+              ppctx.strokeStyle = '#0f172a';
+              ppctx.stroke();
+            }
+          }
+          // 2 end circles
+          [ry - 32, ry + rh + 32].forEach(cyCap => {
+            ppctx.fillStyle = '#e2e8f0';
+            ppctx.beginPath();
+            ppctx.arc(cx + rw / 2 + 55, cyCap, W * 0.42, 0, Math.PI * 2);
+            ppctx.fill();
+            ppctx.strokeStyle = '#0f172a';
+            ppctx.lineWidth = 1.8;
+            ppctx.stroke();
+          });
+          steps.push(`🥫 PAPER CYLINDER TUBE (Ø ${pw}" × ${ph}" H):`);
+          steps.push(`1. Cut rectangular body strip: ${(pw * Math.PI).toFixed(2)}" wide × ${ph}" tall (plus 0.5" seam tab).`);
+          steps.push('2. Cut triangular shark-tooth fringe tabs along the top and bottom edges.');
+          steps.push('3. Roll cylinder around a dowel or bottle, glue the vertical seam, fold teeth inward, and glue the 2 circle caps.');
+        }
+
+        // Bottom half: Interactive 3D Folding Simulation of the chosen Paper Shape
+        draw3DPaperFoldPreview(cat, shape, foldT);
+
+      } else {
+        // ORIGAMI FOLDING TECHNIQUES (2D Crease Pattern + 3D Live Folding Preview)
+        const model = document.getElementById('origamiModelSelect').value;
+        const sq = 190;
+        const ox = 235, oy = 42;
+
+        // Draw Square Origami Sheet
+        ppctx.fillStyle = '#fef9c3';
+        ppctx.fillRect(ox, oy, sq, sq);
+
+        if (model === 'waterbomb') {
+          // Waterbomb Base: 2 diagonal Mountain folds + 1 horizontal Valley fold + 1 vertical Valley fold
+          drawCreaseLine(ppctx, ox, oy, ox + sq, oy + sq, 'mountain');
+          drawCreaseLine(ppctx, ox + sq, oy, ox, oy + sq, 'mountain');
+          drawCreaseLine(ppctx, ox, oy + sq / 2, ox + sq, oy + sq / 2, 'valley');
+          drawCreaseLine(ppctx, ox + sq / 2, oy, ox + sq / 2, oy + sq, 'valley');
+
+          steps.push(`🎈 ORIGAMI WATERBOMB BASE (${pw}" × ${pw}" Square Sheet):`);
+          steps.push('1. Start colored-side up. Fold diagonally both ways (Red Dashed = Mountain Folds) and unfold.');
+          steps.push('2. Turn paper over. Fold in half horizontally and vertically (Blue Dash-Dot = Valley Folds) and unfold.');
+          steps.push('3. Push the left and right horizontal creases inward simultaneously so the sheet collapses into a layered triangle tent.');
+        } else if (model === 'preliminary') {
+          // Preliminary Base: 2 diagonal Valley folds + 2 orthogonal Mountain folds
+          drawCreaseLine(ppctx, ox, oy, ox + sq, oy + sq, 'valley');
+          drawCreaseLine(ppctx, ox + sq, oy, ox, oy + sq, 'valley');
+          drawCreaseLine(ppctx, ox, oy + sq / 2, ox + sq, oy + sq / 2, 'mountain');
+          drawCreaseLine(ppctx, ox + sq / 2, oy, ox + sq / 2, oy + sq, 'mountain');
+
+          steps.push(`💎 ORIGAMI PRELIMINARY SQUARE BASE (${pw}" × ${pw}" Square Sheet):`);
+          steps.push('1. Start white-side up. Fold diagonally both ways (Valley Folds) and unfold.');
+          steps.push('2. Flip paper over. Fold horizontally and vertically in half (Mountain Folds) and unfold.');
+          steps.push('3. Bring all 4 corners down together to the bottom point to collapse into a 4-layered diamond square (used for the Origami Crane & Lily).');
+        } else if (model === 'kite') {
+          // Kite Base: center diagonal + two 22.5-degree side valley folds
+          drawCreaseLine(ppctx, ox, oy + sq, ox + sq, oy, 'valley');
+          drawCreaseLine(ppctx, ox, oy + sq, ox + sq * 0.414, oy, 'valley');
+          drawCreaseLine(ppctx, ox, oy + sq, ox + sq, oy + sq * (1 - 0.414), 'valley');
+
+          steps.push(`🪁 ORIGAMI KITE & SWAN BASE (${pw}" × ${pw}" Square Sheet):`);
+          steps.push('1. Crease the main diagonal from bottom-left to top-right (Valley Fold) and unfold.');
+          steps.push('2. Fold the bottom-right edge and top-left edge in to meet flush along the center diagonal crease (22.5° bisectors).');
+          steps.push('3. Fold in half along the center line and pull the narrow tip up to form an Origami Swan neck!');
+        } else if (model === 'masu') {
+          // Traditional Masu Box Crease Pattern (Blintz corners + 1/3 grid)
+          const m = sq / 2;
+          drawCreaseLine(ppctx, ox + m, oy, ox + sq, oy + m, 'valley');
+          drawCreaseLine(ppctx, ox + sq, oy + m, ox + m, oy + sq, 'valley');
+          drawCreaseLine(ppctx, ox + m, oy + sq, ox, oy + m, 'valley');
+          drawCreaseLine(ppctx, ox, oy + m, ox + m, oy, 'valley');
+          drawCreaseLine(ppctx, ox + sq * 0.25, oy, ox + sq * 0.25, oy + sq, 'mountain');
+          drawCreaseLine(ppctx, ox + sq * 0.75, oy, ox + sq * 0.75, oy + sq, 'mountain');
+          drawCreaseLine(ppctx, ox, oy + sq * 0.25, ox + sq, oy + sq * 0.25, 'mountain');
+          drawCreaseLine(ppctx, ox, oy + sq * 0.75, ox + sq, oy + sq * 0.75, 'mountain');
+
+          steps.push(`🍱 TRADITIONAL ORIGAMI MASU BOX (Sheet: ${+(pw * 2.83).toFixed(1)}" Square → Box: ${pw}" × ${pw}"):`);
+          steps.push('1. Fold all 4 corners to the exact center of the square (Blintz fold).');
+          steps.push('2. Fold top & bottom edges to the center line, unfold; repeat with left & right edges.');
+          steps.push('3. Open two opposite corners, stand up the side walls along the creases, and fold the remaining two flaps up and over into the box interior to lock without glue.');
+        } else {
+          // Miura-ori tessellation zigzag
+          const cols = 4, rows = 4;
+          for (let c = 1; c < cols; c++) {
+            const x = ox + (c / cols) * sq;
+            drawCreaseLine(ppctx, x, oy, x, oy + sq, c % 2 === 1 ? 'mountain' : 'valley');
+          }
+          for (let r = 1; r < rows; r++) {
+            const yBase = oy + (r / rows) * sq;
+            for (let c = 0; c < cols; c++) {
+              const x0 = ox + (c / cols) * sq, x1 = ox + ((c + 1) / cols) * sq;
+              const y0 = yBase + (c % 2 === 0 ? -8 : 8);
+              const y1 = yBase + (c % 2 === 0 ? 8 : -8);
+              drawCreaseLine(ppctx, x0, y0, x1, y1, r % 2 === 1 ? 'mountain' : 'valley');
+            }
+          }
+          steps.push(`〰️ MIURA-ORI RIGID ORIGAMI TESSELLATION (${pw}" × ${ph}" Sheet):`);
+          steps.push('1. Pre-crease vertical parallel lines alternating Mountain (Red) and Valley (Blue).');
+          steps.push('2. Pre-crease the angled herringbone zig-zag lines (82°/98° parallelogram grid).');
+          steps.push('3. Push diagonal corners together—the entire sheet collapses and expands in one motion!');
+        }
+
+        // Outer square cut border
+        ppctx.strokeStyle = '#0f172a';
+        ppctx.lineWidth = 2.0;
+        ppctx.setLineDash([]);
+        ppctx.strokeRect(ox, oy, sq, sq);
+
+        draw3DPaperFoldPreview(cat, model, foldT);
+      }
+
+      document.getElementById('paperStepsBox').textContent = steps.join('\n\n');
+    }
+
+    // Renders an interactive 3D folding visualization in the lower half of paperCanvas (y: 280..515)
+    function draw3DPaperFoldPreview(cat, subType, foldT) {
+      const cx = 330, cy = 415;
+      const scale = 34;
+      const angle = foldT * (Math.PI / 2); // 0 rad (flat) to 90 deg (folded)
+
+      const projLocal = pt => {
+        // Isometric tilt view
+        const rx = 0.52, ry = -0.62;
+        const p = rotPt(pt, rx, ry, 0);
+        return { x: cx + p.x * scale, y: cy - p.y * scale, z: p.z };
+      };
+
+      const drawPoly3D = (pts, fill, stroke = '#0f172a') => {
+        const p2 = pts.map(projLocal);
+        ppctx.beginPath();
+        p2.forEach((v, i) => { if (i === 0) ppctx.moveTo(v.x, v.y); else ppctx.lineTo(v.x, v.y); });
+        ppctx.closePath();
+        ppctx.fillStyle = fill;
+        ppctx.fill();
+        ppctx.strokeStyle = stroke;
+        ppctx.lineWidth = 1.4;
+        ppctx.stroke();
+      };
+
+      if (cat === 'net' && subType === 'pyramid') {
+        // Square base + 4 triangular flaps folding upward by foldT
+        const r = 1.4;
+        const base = [
+          { x: -r, y: 0, z: -r }, { x: r, y: 0, z: -r },
+          { x: r, y: 0, z: r },   { x: -r, y: 0, z: r }
+        ];
+        drawPoly3D(base, '#fcd34d');
+        const slant = 2.2;
+        const hTip = Math.sin(angle * 0.85) * slant;
+        const outDist = r + Math.cos(angle * 0.85) * slant;
+        drawPoly3D([base[0], base[1], { x: 0, y: hTip, z: -outDist + r }], '#fb923c');
+        drawPoly3D([base[1], base[2], { x: outDist - r, y: hTip, z: 0 }], '#f97316');
+        drawPoly3D([base[2], base[3], { x: 0, y: hTip, z: outDist - r }], '#ea580c');
+        drawPoly3D([base[3], base[0], { x: -outDist + r, y: hTip, z: 0 }], '#fdba74');
+      } else if (cat === 'net' && (subType === 'tetra' || subType === 'prism')) {
+        const r = 1.6;
+        const b0 = { x: -r, y: 0, z: r * 0.6 }, b1 = { x: r, y: 0, z: r * 0.6 }, b2 = { x: 0, y: 0, z: -r };
+        drawPoly3D([b0, b1, b2], '#6ee7b7');
+        const hTip = Math.sin(angle * 0.88) * 2.2;
+        const spread = (1 - foldT) * 1.9;
+        drawPoly3D([b0, b1, { x: 0, y: hTip, z: spread }], '#34d399');
+        drawPoly3D([b1, b2, { x: spread, y: hTip, z: -spread * 0.4 }], '#10b981');
+        drawPoly3D([b2, b0, { x: -spread, y: hTip, z: -spread * 0.4 }], '#059669');
+      } else if (cat === 'origami') {
+        // Origami sheet collapsing along Mountain & Valley creases
+        const r = 2.0;
+        const lift = foldT * 1.65;
+        const pinch = 1 - foldT * 0.65;
+        const center = { x: 0, y: lift, z: 0 };
+        const c0 = { x: -r * pinch, y: 0, z: -r * pinch };
+        const c1 = { x: r * pinch,  y: 0, z: -r * pinch };
+        const c2 = { x: r * pinch,  y: 0, z: r * pinch };
+        const c3 = { x: -r * pinch, y: 0, z: r * pinch };
+        const m0 = { x: 0, y: lift * 0.35, z: -r * (1 - foldT * 0.25) };
+        const m1 = { x: r * (1 - foldT * 0.25), y: lift * 0.35, z: 0 };
+        const m2 = { x: 0, y: lift * 0.35, z: r * (1 - foldT * 0.25) };
+        const m3 = { x: -r * (1 - foldT * 0.25), y: lift * 0.35, z: 0 };
+        drawPoly3D([center, c0, m0], '#fde047');
+        drawPoly3D([center, m0, c1], '#facc15');
+        drawPoly3D([center, c1, m1], '#fde047');
+        drawPoly3D([center, m1, c2], '#eab308');
+        drawPoly3D([center, c2, m2], '#fde047');
+        drawPoly3D([center, m2, c3], '#ca8a04');
+        drawPoly3D([center, c3, m3], '#fde047');
+        drawPoly3D([center, m3, c0], '#facc15');
+      } else {
+        // Box net folding from flat cross into 3D cube
+        const r = 1.25;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const base = [
+          { x: -r, y: 0, z: -r }, { x: r, y: 0, z: -r },
+          { x: r, y: 0, z: r },   { x: -r, y: 0, z: r }
+        ];
+        drawPoly3D(base, '#93c5fd');
+        const wLen = 2 * r;
+        // 4 walls folding up by angle
+        drawPoly3D([base[0], base[1], { x: r, y: s * wLen, z: -r - c * wLen }, { x: -r, y: s * wLen, z: -r - c * wLen }], '#60a5fa');
+        drawPoly3D([base[1], base[2], { x: r + c * wLen, y: s * wLen, z: r }, { x: r + c * wLen, y: s * wLen, z: -r }], '#3b82f6');
+        drawPoly3D([base[2], base[3], { x: -r, y: s * wLen, z: r + c * wLen }, { x: r, y: s * wLen, z: r + c * wLen }], '#2563eb');
+        drawPoly3D([base[3], base[0], { x: -r - c * wLen, y: s * wLen, z: -r }, { x: -r - c * wLen, y: s * wLen, z: r }], '#60a5fa');
+      }
+
+      ppctx.fillStyle = '#334155';
+      ppctx.font = 'bold 11px sans-serif';
+      ppctx.textAlign = 'left';
+      ppctx.fillText(`3D Fold Simulation: ${Math.round(foldT * 100)}% Folded (Drag "Interactive 3D Fold Progress" slider on the left)`, 18, 505);
+    }
+
+    function copyPaperGuide() {
+      navigator.clipboard.writeText(document.getElementById('paperStepsBox').textContent);
+    }
+
+    function downloadPaperTemplatePNG() {
+      const a = document.createElement('a');
+      a.href = paperCanvas.toDataURL('image/png');
+      a.download = 'craftstudio_paper_origami_template.png';
+      a.click();
+    }
+
+    // =========================================================================
+    // MODULE 3: UNIVERSAL SWATCH PICKER, THREAD/PAINT CONVERTER & LOD PATTERN GENERATOR
+    // =========================================================================
+    const patternCanvas = document.getElementById('patternCanvas');
+    const pctx = patternCanvas.getContext('2d');
+    const sourceImageCanvas = document.createElement('canvas');
+    let lastPatternGrid = [];
+    let lastCellGeom = { margin: 26, cellW: 14, cellH: 14, gridW: 38, gridH: 38 };
+    let selectedSwatch = null;
+
+    // Universal Cross-Brand Thread & Artist Paint Database (AllThreads + Coolors + Artist Pigments)
+    const UNIVERSAL_SWATCHES = [
+      { id: 1,  hex: '#141619', r: 20,  g: 22,  b: 25,  sym: '■', name: 'Jet Black',         dmc: 'DMC 310',   anchor: 'Anchor 403',  madeira: 'Madeira 2400', sulky: 'Sulky 1005', watercolor: 'Ivory Black (PBk9)',         acrylic: 'Mars Black (PBk11)',          oil: 'Ivory Black + touch Ultramarine', mix: '100% Black' },
+      { id: 2,  hex: '#F8F9FA', r: 248, g: 249, b: 250, sym: '·', name: 'Snow White',        dmc: 'DMC Blanc', anchor: 'Anchor 2',    madeira: 'Madeira 2401', sulky: 'Sulky 1001', watercolor: 'Chinese White (PW4)',         acrylic: 'Titanium White (PW6)',        oil: 'Titanium / Flake White',          mix: '100% Titanium White' },
+      { id: 3,  hex: '#C62828', r: 198, g: 40,  b: 40,  sym: '♥', name: 'Crimson Red',       dmc: 'DMC 321',   anchor: 'Anchor 47',   madeira: 'Madeira 0505', sulky: 'Sulky 1147', watercolor: 'Pyrrol Scarlet (PR255)',      acrylic: 'Cadmium Red Medium (PR108)',  oil: 'Cadmium Red + touch Alizarin',    mix: '85% Magenta + 15% Yellow' },
+      { id: 4,  hex: '#871923', r: 135, g: 25,  b: 35,  sym: '▲', name: 'Deep Garnet',       dmc: 'DMC 815',   anchor: 'Anchor 43',   madeira: 'Madeira 0513', sulky: 'Sulky 1190', watercolor: 'Alizarin Crimson (PR83)',     acrylic: 'Quinacridone Crimson (PR19)', oil: 'Alizarin Crimson + Burnt Umber',  mix: '75% Crimson + 25% Burnt Umber' },
+      { id: 5,  hex: '#E65100', r: 230, g: 81,  b: 0,   sym: '◈', name: 'Burnt Tangerine',   dmc: 'DMC 946',   anchor: 'Anchor 332',  madeira: 'Madeira 0206', sulky: 'Sulky 1184', watercolor: 'Transparent Orange (PO71)',   acrylic: 'Cadmium Orange (PO20)',       oil: 'Cadmium Orange + Cad Red Light',  mix: '55% Yellow + 45% Red' },
+      { id: 6,  hex: '#F5AF23', r: 245, g: 175, b: 35,  sym: '★', name: 'Golden Marigold',   dmc: 'DMC 742',   anchor: 'Anchor 303',  madeira: 'Madeira 0114', sulky: 'Sulky 1124', watercolor: 'New Gamboge / Indian Yellow', acrylic: 'Hansa Yellow Deep (PY65)',    oil: 'Cadmium Yellow Deep + Ochre',     mix: '85% Primary Yellow + 15% Red' },
+      { id: 7,  hex: '#FDE047', r: 253, g: 224, b: 71,  sym: '☀', name: 'Lemon Sun',         dmc: 'DMC 444',   anchor: 'Anchor 290',  madeira: 'Madeira 0105', sulky: 'Sulky 1023', watercolor: 'Lemon Yellow (PY175)',        acrylic: 'Cadmium Yellow Light (PY35)', oil: 'Lemon Yellow + Titanium White',   mix: '90% Yellow + 10% White' },
+      { id: 8,  hex: '#965F37', r: 150, g: 95,  b: 55,  sym: '●', name: 'Warm Chestnut',     dmc: 'DMC 434',   anchor: 'Anchor 310',  madeira: 'Madeira 2011', sulky: 'Sulky 1057', watercolor: 'Burnt Sienna (PBr7)',         acrylic: 'Burnt Sienna (PBr7)',         oil: 'Burnt Sienna + Yellow Ochre',     mix: '60% Orange + 25% Blue + 15% White' },
+      { id: 9,  hex: '#CD965F', r: 205, g: 150, b: 95,  sym: '○', name: 'Tan Oak Ochre',     dmc: 'DMC 436',   anchor: 'Anchor 363',  madeira: 'Madeira 2013', sulky: 'Sulky 1128', watercolor: 'Raw Sienna / Yellow Ochre',   acrylic: 'Yellow Oxide (PY42)',         oil: 'Yellow Ochre + Titanium White',   mix: '65% Yellow Ochre + 35% White' },
+      { id: 10, hex: '#583826', r: 88,  g: 56,  b: 38,  sym: '◆', name: 'Dark Bark Umber',   dmc: 'DMC 838',   anchor: 'Anchor 380',  madeira: 'Madeira 2005', sulky: 'Sulky 1131', watercolor: 'Burnt Umber (PBr7)',          acrylic: 'Raw Umber Dark (PBr7)',       oil: 'Burnt Umber + Ultramarine',       mix: '70% Burnt Umber + 30% Ultramarine' },
+      { id: 11, hex: '#EBD0A8', r: 235, g: 208, b: 168, sym: '◇', name: 'Birch Parchment',   dmc: 'DMC 738',   anchor: 'Anchor 361',  madeira: 'Madeira 2102', sulky: 'Sulky 1082', watercolor: 'Naples Yellow (PBr24)',       acrylic: 'Unbleached Titanium',         oil: 'Titanium White + touch Raw Sienna',mix: '85% White + 15% Raw Sienna' },
+      { id: 12, hex: '#1B6937', r: 27,  g: 105, b: 55,  sym: '♣', name: 'Forest Pine Green', dmc: 'DMC 699',   anchor: 'Anchor 923',  madeira: 'Madeira 1308', sulky: 'Sulky 1051', watercolor: 'Viridian / Phthalo Green',    acrylic: 'Hooker’s Green Hue',          oil: 'Phthalo Green + Burnt Sienna',    mix: '65% Phthalo Blue + 35% Yellow' },
+      { id: 13, hex: '#4CA852', r: 76,  g: 168, b: 82,  sym: '✦', name: 'Meadow Leaf Green', dmc: 'DMC 702',   anchor: 'Anchor 226',  madeira: 'Madeira 1305', sulky: 'Sulky 1277', watercolor: 'Sap Green (PG36/PY110)',      acrylic: 'Permanent Green Light',       oil: 'Sap Green + Cadmium Yellow',      mix: '55% Yellow + 35% Blue + 10% White' },
+      { id: 14, hex: '#2D62A8', r: 45,  g: 98,  b: 168, sym: '✚', name: 'Cobalt Delft Blue', dmc: 'DMC 798',   anchor: 'Anchor 131',  madeira: 'Madeira 0907', sulky: 'Sulky 1200', watercolor: 'Cobalt Blue (PB28)',          acrylic: 'Cobalt / Ultramarine Blue',   oil: 'French Ultramarine + White',      mix: '80% Ultramarine + 20% White' },
+      { id: 15, hex: '#1E293B', r: 30,  g: 41,  b: 59,  sym: '▣', name: 'Indigo Midnight',   dmc: 'DMC 823',   anchor: 'Anchor 152',  madeira: 'Madeira 1008', sulky: 'Sulky 1243', watercolor: 'Indigo / Payne’s Grey',       acrylic: 'Payne’s Grey (PBk6/PB15)',    oil: 'Prussian Blue + Ivory Black',     mix: '70% Ultramarine + 30% Black' },
+      { id: 16, hex: '#A2CDEE', r: 162, g: 205, b: 238, sym: '×', name: 'Cerulean Sky',      dmc: 'DMC 827',   anchor: 'Anchor 160',  madeira: 'Madeira 0901', sulky: 'Sulky 1152', watercolor: 'Cerulean Blue (PB35)',        acrylic: 'Cerulean Blue + White',       oil: 'Cerulean Blue + Titanium White',  mix: '75% White + 25% Phthalo Blue' },
+      { id: 17, hex: '#C34E84', r: 195, g: 78,  b: 132, sym: '✿', name: 'Quinacridone Rose', dmc: 'DMC 3607',  anchor: 'Anchor 87',   madeira: 'Madeira 0707', sulky: 'Sulky 1117', watercolor: 'Quinacridone Rose (PV19)',    acrylic: 'Quinacridone Magenta',        oil: 'Permanent Rose + Titanium White', mix: '70% Magenta + 30% White' },
+      { id: 18, hex: '#7C3AED', r: 124, g: 58,  b: 237, sym: '❖', name: 'Dioxazine Violet',  dmc: 'DMC 552',   anchor: 'Anchor 99',   madeira: 'Madeira 0804', sulky: 'Sulky 1122', watercolor: 'Imperial Purple / Dioxazine', acrylic: 'Dioxazine Purple (PV23)',     oil: 'Ultramarine + Quinacridone Rose', mix: '55% Ultramarine + 45% Magenta' }
+    ];
+
+    function applyLODPreset(preset) {
+      const gw = document.getElementById('inpGridW');
+      const mc = document.getElementById('inpMaxColors');
+      const sm = document.getElementById('inpSmooth');
+      if (preset === 'minimal') { gw.value = 24; mc.value = 4; sm.value = 4; }
+      else if (preset === 'stylized') { gw.value = 38; mc.value = 6; sm.value = 2; }
+      else if (preset === 'detailed') { gw.value = 56; mc.value = 10; sm.value = 1; }
+      else if (preset === 'ultra') { gw.value = 76; mc.value = 16; sm.value = 0; }
+      else return;
+      document.getElementById('lblGridW').textContent = gw.value;
+      document.getElementById('lblMaxColors').textContent = mc.value;
+      document.getElementById('lblSmooth').textContent = sm.value;
+      generatePattern();
+    }
+
+    function loadSampleMotif(motif) {
+      const sz = 80;
+      sourceImageCanvas.width = sz; sourceImageCanvas.height = sz;
+      const ctx = sourceImageCanvas.getContext('2d');
+      ctx.fillStyle = '#f8f9fa'; ctx.fillRect(0, 0, sz, sz);
+      if (motif === 'reindeer') {
+        ctx.fillStyle = '#a2cdee'; ctx.fillRect(5, 5, 70, 70);
+        ctx.fillStyle = '#f8f9fa'; ctx.fillRect(5, 60, 70, 15);
+        ctx.fillStyle = '#965f37';
+        ctx.fillRect(22, 35, 30, 14); ctx.fillRect(23, 49, 5, 15); ctx.fillRect(31, 49, 5, 15);
+        ctx.fillRect(41, 49, 5, 15); ctx.fillRect(47, 49, 5, 15);
+        ctx.fillRect(43, 25, 8, 11); ctx.fillRect(42, 17, 16, 10);
+        ctx.fillStyle = '#ebd0a8'; ctx.fillRect(54, 18, 5, 8); ctx.fillRect(18, 31, 5, 6);
+        ctx.fillStyle = '#c62828'; ctx.fillRect(58, 18, 4, 4); ctx.fillRect(42, 32, 9, 4);
+        ctx.fillStyle = '#583826'; ctx.fillRect(45, 7, 3, 10); ctx.fillRect(50, 6, 3, 11);
+        ctx.fillRect(40, 10, 6, 3); ctx.fillRect(51, 10, 6, 3);
+        ctx.fillStyle = '#141619'; ctx.fillRect(51, 20, 3, 3);
+      } else if (motif === 'floral') {
+        ctx.fillStyle = '#ebd0a8'; ctx.fillRect(0, 0, sz, sz);
+        ctx.fillStyle = '#1b6937';
+        ctx.beginPath(); ctx.ellipse(25, 50, 15, 8, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(55, 50, 15, 8, 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#871923'; ctx.beginPath(); ctx.arc(40, 35, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c62828'; ctx.beginPath(); ctx.arc(40, 35, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c34e84'; ctx.beginPath(); ctx.arc(40, 35, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5af23'; ctx.beginPath(); ctx.arc(40, 35, 5.5, 0, Math.PI * 2); ctx.fill();
+      } else if (motif === 'landscape') {
+        // Sunset sky gradient bands + mountains + lake for painting/embroidery LOD testing
+        ctx.fillStyle = '#7c3aed'; ctx.fillRect(0, 0, sz, 16);
+        ctx.fillStyle = '#c34e84'; ctx.fillRect(0, 16, sz, 14);
+        ctx.fillStyle = '#e65100'; ctx.fillRect(0, 30, sz, 12);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(40, 34, 11, 0, Math.PI * 2); ctx.fill();
+        // Distant mountains
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.moveTo(0, 52); ctx.lineTo(24, 24); ctx.lineTo(48, 52); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2d62a8';
+        ctx.beginPath(); ctx.moveTo(28, 52); ctx.lineTo(58, 20); ctx.lineTo(80, 52); ctx.closePath(); ctx.fill();
+        // Pine foreground + reflection lake
+        ctx.fillStyle = '#a2cdee'; ctx.fillRect(0, 52, sz, 28);
+        ctx.fillStyle = '#f5af23'; ctx.fillRect(28, 56, 24, 4); ctx.fillRect(33, 63, 14, 3);
+        ctx.fillStyle = '#1b6937';
+        ctx.beginPath(); ctx.moveTo(14, 34); ctx.lineTo(4, 72); ctx.lineTo(24, 72); ctx.closePath(); ctx.fill();
+      } else if (motif === 'heart') {
+        ctx.fillStyle = '#2d62a8'; ctx.fillRect(5, 5, 70, 70);
+        ctx.fillStyle = '#c62828';
+        ctx.beginPath(); ctx.arc(29, 30, 14, 0, Math.PI * 2); ctx.arc(51, 30, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(15, 35); ctx.lineTo(65, 35); ctx.lineTo(40, 65); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f5af23'; ctx.fillRect(36, 30, 8, 8);
+      } else {
+        ctx.fillStyle = '#583826'; ctx.fillRect(35, 58, 10, 15);
+        ctx.fillStyle = '#1b6937';
+        [[40,10,18,30], [40,22,25,45], [40,35,31,58]].forEach(([cx, topY, halfW, botY]) => {
+          ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx - halfW, botY); ctx.lineTo(cx + halfW, botY); ctx.closePath(); ctx.fill();
+        });
+      }
+      generatePattern();
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(220 / img.width, 220 / img.height, 1);
+          sourceImageCanvas.width = Math.max(16, Math.round(img.width * scale));
+          sourceImageCanvas.height = Math.max(16, Math.round(img.height * scale));
+          const ctx = sourceImageCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, sourceImageCanvas.width, sourceImageCanvas.height);
+          ctx.drawImage(img, 0, 0, sourceImageCanvas.width, sourceImageCanvas.height);
+          generatePattern();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function nearestSwatch(r, g, b, allowedPalette) {
+      let best = allowedPalette[0], bestDist = Infinity;
+      for (const c of allowedPalette) {
+        const d = (r - c.r) ** 2 * 0.3 + (g - c.g) ** 2 * 0.59 + (b - c.b) ** 2 * 0.11;
+        if (d < bestDist) { bestDist = d; best = c; }
+      }
+      return best;
+    }
+
+    function formatSwatchLabel(sw, brandMode) {
+      if (brandMode === 'dmc') return `${sw.dmc} (${sw.name})`;
+      if (brandMode === 'anchor') return `${sw.anchor} (${sw.name})`;
+      if (brandMode === 'madeira') return `${sw.madeira} / ${sw.sulky}`;
+      if (brandMode === 'watercolor') return `${sw.watercolor}`;
+      if (brandMode === 'acrylic') return `${sw.acrylic}`;
+      if (brandMode === 'oil') return `${sw.oil}`;
+      if (brandMode === 'coolors') return `${sw.hex} • RGB(${sw.r},${sw.g},${sw.b})`;
+      return `${sw.dmc} | ${sw.anchor} | ${sw.watercolor.split(' (')[0]}`;
+    }
+
+    function showSwatchInConverter(sw, customHex = null) {
+      selectedSwatch = sw;
+      const card = document.getElementById('universalMatchCard');
+      if (!card || !sw) return;
+      const dispHex = customHex || sw.hex;
+      const lum = sw.r * 0.299 + sw.g * 0.587 + sw.b * 0.114;
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+          <div style="width:36px;height:36px;border-radius:7px;background:${dispHex};border:1px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-weight:800;color:${lum > 145 ? '#111' : '#fff'};">
+            #${sw.id}
+          </div>
+          <div>
+            <div style="font-weight:700;color:var(--text);font-size:0.84rem;">${sw.name} (${sw.hex})</div>
+            <div style="color:var(--primary);font-size:0.72rem;">Closest Universal Match • Symbol ${sw.sym} / Paint #${sw.id}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:92px 1fr;gap:3px 8px;">
+          <span style="color:var(--muted);">🧵 DMC / Anchor:</span><span style="color:var(--text);font-weight:600;">${sw.dmc}  •  ${sw.anchor}</span>
+          <span style="color:var(--muted);">✨ Madeira/Sulky:</span><span>${sw.madeira}  •  ${sw.sulky}</span>
+          <span style="color:var(--muted);">💧 Watercolor:</span><span style="color:#7dd3fc;">${sw.watercolor}</span>
+          <span style="color:var(--muted);">🖌️ Acrylic Paint:</span><span style="color:#fde047;">${sw.acrylic}</span>
+          <span style="color:var(--muted);">🖼️ Oil Paint:</span><span style="color:#fca5a5;">${sw.oil}</span>
+          <span style="color:var(--muted);">🎨 Mixing Ratio:</span><span style="color:#86efac;">${sw.mix}</span>
+        </div>
+      `;
+    }
+
+    function convertCustomHex(hexStr) {
+      const h = hexStr.replace('#', '');
+      if (h.length !== 6) return;
+      const n = parseInt(h, 16);
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      const match = nearestSwatch(r, g, b, UNIVERSAL_SWATCHES);
+      showSwatchInConverter(match, '#' + h.toUpperCase());
+    }
+
+    function searchUniversalThread(q) {
+      const query = (q || '').trim().toLowerCase();
+      if (!query) return;
+      if (query.startsWith('#') && query.length === 7) {
+        convertCustomHex(query);
+        return;
+      }
+      const found = UNIVERSAL_SWATCHES.find(s =>
+        s.name.toLowerCase().includes(query) ||
+        s.dmc.toLowerCase().includes(query) ||
+        s.anchor.toLowerCase().includes(query) ||
+        s.madeira.toLowerCase().includes(query) ||
+        s.watercolor.toLowerCase().includes(query) ||
+        s.acrylic.toLowerCase().includes(query) ||
+        s.oil.toLowerCase().includes(query) ||
+        s.hex.toLowerCase().includes(query)
+      );
+      if (found) {
+        document.getElementById('customPickerColor').value = found.hex;
+        showSwatchInConverter(found);
+      }
+    }
+
+    function renderUniversalConverter() {
+      if (!selectedSwatch) showSwatchInConverter(UNIVERSAL_SWATCHES[2]);
+      else showSwatchInConverter(selectedSwatch);
+    }
+
+    // Majority-filter spatial smoothing pass for LOD stylization (merges noisy speckles into clean craft regions)
+    function smoothGridPass(grid, w, h) {
+      const next = [];
+      for (let y = 0; y < h; y++) {
+        const row = [];
+        for (let x = 0; x < w; x++) {
+          const counts = new Map();
+          let bestSw = grid[y][x], bestCnt = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const ny = y + dy, nx = x + dx;
+              if (ny >= 0 && ny < h && nx >= 0 && nx < w) {
+                const sw = grid[ny][nx];
+                const weight = (dx === 0 && dy === 0) ? 2 : 1;
+                const c = (counts.get(sw.id) || 0) + weight;
+                counts.set(sw.id, c);
+                if (c > bestCnt) { bestCnt = c; bestSw = sw; }
+              }
+            }
+          }
+          row.push(bestSw);
+        }
+        next.push(row);
+      }
+      return next;
+    }
+
+    function generatePattern() {
+      if (!sourceImageCanvas.width) return;
+      const craftType = document.getElementById('patternCraftType').value;
+      const brandMode = document.getElementById('swatchBrandSelect').value;
+      const gridW = parseInt(document.getElementById('inpGridW').value, 10) || 38;
+      const maxColors = parseInt(document.getElementById('inpMaxColors').value, 10) || 6;
+      const smoothPasses = parseInt(document.getElementById('inpSmooth').value, 10) || 0;
+      const showSymbols = document.getElementById('chkSymbols').checked;
+      const showBoldGrid = document.getElementById('chkGridLines').checked;
+
+      const aspectCorrection = craftType === 'knitting' ? 1.2 : 1.0;
+      const gridH = Math.max(12, Math.round((sourceImageCanvas.height / sourceImageCanvas.width) * gridW * aspectCorrection));
+
+      const tmp = document.createElement('canvas');
+      tmp.width = gridW; tmp.height = gridH;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(sourceImageCanvas, 0, 0, gridW, gridH);
+      const imgData = tctx.getImageData(0, 0, gridW, gridH).data;
+
+      const freqMap = new Map();
+      for (let i = 0; i < imgData.length; i += 4) {
+        const sw = nearestSwatch(imgData[i], imgData[i + 1], imgData[i + 2], UNIVERSAL_SWATCHES);
+        freqMap.set(sw.id, (freqMap.get(sw.id) || 0) + 1);
+      }
+      const topIds = [...freqMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, maxColors).map(e => e[0]);
+      const activePalette = UNIVERSAL_SWATCHES.filter(c => topIds.includes(c.id));
+
+      let grid = [];
+      for (let y = 0; y < gridH; y++) {
+        const row = [];
+        for (let x = 0; x < gridW; x++) {
+          const idx = (y * gridW + x) * 4;
+          row.push(nearestSwatch(imgData[idx], imgData[idx + 1], imgData[idx + 2], activePalette));
+        }
+        grid.push(row);
+      }
+
+      // Apply LOD Stylization / Region Smoothing passes
+      for (let p = 0; p < smoothPasses; p++) {
+        grid = smoothGridPass(grid, gridW, gridH);
+      }
+
+      const counts = new Map();
+      for (let y = 0; y < gridH; y++) {
+        for (let x = 0; x < gridW; x++) {
+          const sw = grid[y][x];
+          counts.set(sw.id, (counts.get(sw.id) || 0) + 1);
+        }
+      }
+
+      const cellW = Math.max(8, Math.floor(580 / Math.max(gridW, gridH)));
+      const cellH = craftType === 'knitting' ? Math.round(cellW * 0.82) : cellW;
+      const margin = 24;
+      patternCanvas.width = gridW * cellW + margin * 2;
+      patternCanvas.height = gridH * cellH + margin * 2;
+      lastPatternGrid = grid;
+      lastCellGeom = { margin, cellW, cellH, gridW, gridH };
+
+      pctx.fillStyle = '#ffffff';
+      pctx.fillRect(0, 0, patternCanvas.width, patternCanvas.height);
+
+      const isRegionMode = craftType === 'embroidery' || craftType === 'paint';
+
+      // Fill cells / regions
+      for (let y = 0; y < gridH; y++) {
+        for (let x = 0; x < gridW; x++) {
+          const c = grid[y][x];
+          const px = margin + x * cellW, py = margin + y * cellH;
+          if (craftType === 'paint' && showSymbols) {
+            // Paint-by-number tinted guide look
+            pctx.fillStyle = `rgba(${c.r},${c.g},${c.b},0.78)`;
+          } else {
+            pctx.fillStyle = `rgb(${c.r},${c.g},${c.b})`;
+          }
+          pctx.fillRect(px, py, cellW + (isRegionMode ? 0.6 : 0), cellH + (isRegionMode ? 0.6 : 0));
+
+          if (!isRegionMode) {
+            pctx.strokeStyle = 'rgba(0,0,0,0.16)';
+            pctx.lineWidth = 0.5;
+            pctx.strokeRect(px, py, cellW, cellH);
+          } else if (craftType === 'embroidery' && cellW >= 10) {
+            // Subtle directional satin-stitch texture lines inside embroidery regions
+            pctx.strokeStyle = 'rgba(255,255,255,0.16)';
+            pctx.lineWidth = 0.7;
+            pctx.beginPath();
+            pctx.moveTo(px, py + cellH);
+            pctx.lineTo(px + cellW, py);
+            pctx.stroke();
+          }
+
+          if (!isRegionMode && showSymbols && cellW >= 10) {
+            const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+            pctx.fillStyle = lum > 145 ? '#111827' : '#f8fafc';
+            pctx.font = `bold ${Math.max(7, Math.floor(cellH * 0.55))}px sans-serif`;
+            pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+            pctx.fillText(c.sym, px + cellW / 2, py + cellH / 2 + 0.5);
+          }
+        }
+      }
+
+      // If Embroidery or Paint-by-Number mode: draw crisp region boundary contours & sparse region numbers
+      if (isRegionMode) {
+        if (showBoldGrid) {
+          pctx.strokeStyle = '#0f172a';
+          pctx.lineWidth = 1.6;
+          pctx.beginPath();
+          for (let y = 0; y < gridH; y++) {
+            for (let x = 0; x < gridW; x++) {
+              const curId = grid[y][x].id;
+              const px = margin + x * cellW, py = margin + y * cellH;
+              if (x + 1 < gridW && grid[y][x + 1].id !== curId) {
+                pctx.moveTo(px + cellW, py); pctx.lineTo(px + cellW, py + cellH);
+              }
+              if (y + 1 < gridH && grid[y + 1][x].id !== curId) {
+                pctx.moveTo(px, py + cellH); pctx.lineTo(px + cellW, py + cellH);
+              }
+            }
+          }
+          pctx.stroke();
+        }
+        // Place region number / stitch symbol at region centers (every 3rd cell inside uniform blocks)
+        if (showSymbols) {
+          for (let y = 1; y < gridH - 1; y += 3) {
+            for (let x = 1; x < gridW - 1; x += 3) {
+              const c = grid[y][x];
+              if (grid[y-1][x].id === c.id && grid[y+1][x].id === c.id && grid[y][x-1].id === c.id && grid[y][x+1].id === c.id) {
+                const px = margin + x * cellW + cellW / 2, py = margin + y * cellH + cellH / 2;
+                const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+                pctx.fillStyle = lum > 145 ? '#0f172a' : '#ffffff';
+                pctx.font = `bold ${Math.max(9, Math.floor(cellH * 0.72))}px sans-serif`;
+                pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+                pctx.fillText(craftType === 'paint' ? `#${c.id}` : c.sym, px, py);
+              }
+            }
+          }
+        }
+      } else if (showBoldGrid) {
+        // 10x10 Counting Grid for Cross-Stitch / Crochet / Knitting
+        pctx.strokeStyle = '#0f172a'; pctx.lineWidth = 1.5;
+        for (let x = 0; x <= gridW; x += 10) {
+          const px = margin + x * cellW;
+          pctx.beginPath(); pctx.moveTo(px, margin); pctx.lineTo(px, margin + gridH * cellH); pctx.stroke();
+        }
+        for (let y = 0; y <= gridH; y += 10) {
+          const py = margin + y * cellH;
+          pctx.beginPath(); pctx.moveTo(margin, py); pctx.lineTo(margin + gridW * cellW, py); pctx.stroke();
+        }
+      }
+
+      // Render Coolors-style interactive palette bar under canvas
+      const coolorsBar = document.getElementById('coolorsBar');
+      if (coolorsBar) {
+        coolorsBar.innerHTML = '';
+        activePalette.forEach(c => {
+          const cnt = counts.get(c.id) || 0;
+          if (!cnt) return;
+          const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+          const seg = document.createElement('div');
+          seg.style.flex = String(Math.max(1, cnt));
+          seg.style.background = c.hex;
+          seg.style.color = lum > 145 ? '#0f172a' : '#f8fafc';
+          seg.style.display = 'flex';
+          seg.style.alignItems = 'center';
+          seg.style.justifyContent = 'center';
+          seg.style.fontSize = '0.7rem';
+          seg.style.fontWeight = '700';
+          seg.style.cursor = 'pointer';
+          seg.title = `Click to inspect ${c.name} (${c.dmc} / ${c.watercolor})`;
+          seg.textContent = c.hex;
+          seg.onclick = () => {
+            document.getElementById('customPickerColor').value = c.hex;
+            showSwatchInConverter(c);
+          };
+          coolorsBar.appendChild(seg);
+        });
+      }
+
+      const sizeInchesW = (gridW / (craftType === 'crossstitch' ? 14 : 4.5)).toFixed(1);
+      const sizeInchesH = (gridH / (craftType === 'crossstitch' ? 14 : 4.5)).toFixed(1);
+      document.getElementById('patternSizeBadge').textContent = `${gridW}×${gridH} (~${sizeInchesW}"×${sizeInchesH}")`;
+
+      const legendEl = document.getElementById('flossLegendList');
+      legendEl.innerHTML = '';
+      activePalette.forEach(c => {
+        const count = counts.get(c.id) || 0;
+        if (!count) return;
+        const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+        const item = document.createElement('div');
+        item.className = 'floss-item';
+        item.style.cursor = 'pointer';
+        item.onclick = () => {
+          document.getElementById('customPickerColor').value = c.hex;
+          showSwatchInConverter(c);
+        };
+        const badgeText = craftType === 'paint' ? `#${c.id}` : c.sym;
+        const subText = (brandMode === 'watercolor' || brandMode === 'acrylic' || brandMode === 'oil' || craftType === 'paint')
+          ? `Mix: ${c.mix}`
+          : `${c.dmc} • ${c.anchor} • ${count} sts`;
+        item.innerHTML = `
+          <div style="display:flex;align-items:center;">
+            <span class="swatch" style="background:${c.hex};color:${lum > 145 ? '#111' : '#fff'}">${badgeText}</span>
+            <div>
+              <div style="font-weight:600;">${formatSwatchLabel(c, brandMode)}</div>
+              <div style="font-size:0.71rem;color:#94a3b8;">${subText}</div>
+            </div>
+          </div>
+        `;
+        legendEl.appendChild(item);
+      });
+
+      if (!selectedSwatch && activePalette[0]) showSwatchInConverter(activePalette[0]);
+
+      // Build Written Guide (Embroidery Stitch / Paint Mixing / Row-by-Row Fiber Chart)
+      const rowLines = [];
+      if (craftType === 'paint') {
+        rowLines.push(`🎨 PAINT-BY-NUMBER & PALETTE MIXING RECIPE (LOD: ${gridW}×${gridH}, Smooth=${smoothPasses}):`);
+        activePalette.forEach(c => {
+          const pct = (((counts.get(c.id) || 0) / (gridW * gridH)) * 100).toFixed(1);
+          rowLines.push(`Region #${c.id} — ${c.name} (${c.hex}, ${pct}% area):`);
+          rowLines.push(`   • Watercolor: ${c.watercolor}`);
+          rowLines.push(`   • Acrylic: ${c.acrylic}`);
+          rowLines.push(`   • Oil: ${c.oil}`);
+          rowLines.push(`   • Primary Mixing Formula: ${c.mix}`);
+        });
+      } else if (craftType === 'embroidery') {
+        rowLines.push(`🌺 HAND EMBROIDERY LOD STITCH & THREAD GUIDE (${gridW}×${gridH}, Smooth=${smoothPasses}):`);
+        activePalette.forEach(c => {
+          const cnt = counts.get(c.id) || 0;
+          if (!cnt) return;
+          const stitchType = cnt > (gridW * gridH * 0.15) ? 'Long & Short Shading Stitch (3 strands)' : 'Satin Fill & Split-Stitch Outline (2 strands)';
+          rowLines.push(`${c.sym} ${c.name} — ${c.dmc} / ${c.anchor} / ${c.madeira}:`);
+          rowLines.push(`   • Recommended Stitch: ${stitchType}`);
+        });
+      } else {
+        for (let y = 0; y < gridH; y++) {
+          let runs = [], cur = grid[y][0], cnt = 1;
+          for (let x = 1; x < gridW; x++) {
+            if (grid[y][x].id === cur.id) cnt++;
+            else { runs.push(`${cnt}×${cur.sym}(${cur.dmc})`); cur = grid[y][x]; cnt = 1; }
+          }
+          runs.push(`${cnt}×${cur.sym}(${cur.dmc})`);
+          rowLines.push(`Row ${String(y + 1).padStart(2, '0')}: ${runs.join(', ')}`);
+        }
+      }
+      document.getElementById('rowInstructionsBox').textContent = rowLines.join('\n');
+    }
+
+    // Canvas Eyedropper: click any stitch/region on patternCanvas to inspect its Thread & Paint equivalents
+    patternCanvas.addEventListener('pointerdown', e => {
+      const rect = patternCanvas.getBoundingClientRect();
+      const scaleX = patternCanvas.width / rect.width;
+      const scaleY = patternCanvas.height / rect.height;
+      const cx = (e.clientX - rect.left) * scaleX;
+      const cy = (e.clientY - rect.top) * scaleY;
+      const { margin, cellW, cellH, gridW, gridH } = lastCellGeom;
+      const gx = Math.floor((cx - margin) / cellW);
+      const gy = Math.floor((cy - margin) / cellH);
+      if (gx >= 0 && gx < gridW && gy >= 0 && gy < gridH && lastPatternGrid[gy] && lastPatternGrid[gy][gx]) {
+        const sw = lastPatternGrid[gy][gx];
+        document.getElementById('customPickerColor').value = sw.hex;
+        document.getElementById('eyedropperBadge').textContent = `Picked [${gx + 1},${gy + 1}]: ${sw.name} (${sw.dmc} / ${sw.watercolor.split(' (')[0]})`;
+        showSwatchInConverter(sw);
+      }
+    });
+
+    function copyPatternRows() {
+      navigator.clipboard.writeText(document.getElementById('rowInstructionsBox').textContent);
+    }
+
+    function downloadPatternPNG() {
+      const a = document.createElement('a');
+      a.href = patternCanvas.toDataURL('image/png');
+      a.download = 'craftstudio_pattern_chart.png';
+      a.click();
+    }
+
+    function exportProjectJSON() {
+      const data = { version: 2, craftMode: document.getElementById('craftModeSelect').value, sceneParts };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = 'craftstudio_project.json';
+      a.click();
+    }
+
+    function importProjectJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.sceneParts) && data.sceneParts.length > 0) {
+            sceneParts = data.sceneParts; selectedIdx = 0;
+            if (data.craftMode) document.getElementById('craftModeSelect').value = data.craftMode;
+            refreshStudioUI();
+          }
+        } catch (err) { alert('Could not parse project JSON file.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('resize', draw3D);
+    setGizmoMode('move');
+    loadPreset('reindeer');
+    loadSampleMotif('reindeer');
+    drawPaperStudio();
+  </script>
+</body>
+</html>
