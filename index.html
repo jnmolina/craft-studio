@@ -5,26 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CraftStudio — 3D Shape Mockup, Paper/Origami & Fiber Pattern Suite</title>
   <style>
-    :root {
-      /* Cozy Cute Pastel Craft Atelier Theme (Default!) */
-      --bg: #fff8f3;
+    :root, body[data-theme="pastel-berry"] {
+      /* PASTEL 1: Strawberry Milk Atelier (Default) */
+      --bg: #fff8f5;
       --surface: #ffffff;
-      --card: #fdf2ea;
-      --card-hover: #fce7d8;
-      --border: #f0d5c4;
-      --text: #3d2c2e;
-      --muted: #8c6d70;
+      --card: #fdf2ec;
+      --card-hover: #fce5d8;
+      --border: #f2d4c5;
+      --text: #3d2a2d;
+      --muted: #8c6b70;
       --primary: #f472b6;
+      --primary-grad: linear-gradient(135deg, #f472b6, #fb923c);
       --primary-fg: #ffffff;
       --accent: #fb923c;
-      --mint: #34d399;
       --danger: #f43f5e;
-      --stage-bg: radial-gradient(circle at 50% 35%, #fff0f5 0%, #fde6d8 85%);
-      --grid-line: rgba(140, 109, 112, 0.14);
+      --stage-bg: radial-gradient(circle at 50% 35%, #fff0f6 0%, #fde6d8 85%);
+      --grid-line: rgba(140, 107, 112, 0.14);
       --pill-bg: rgba(255, 255, 255, 0.92);
       --shadow: 0 8px 24px rgba(180, 110, 120, 0.11);
     }
-    body.dark-theme {
+    body[data-theme="pastel-mint"] {
+      /* PASTEL 2: Matcha Mint & Lavender Cloud */
+      --bg: #f3fbf8;
+      --surface: #ffffff;
+      --card: #e6f7f0;
+      --card-hover: #d5f0e5;
+      --border: #bce5d6;
+      --text: #1f3a33;
+      --muted: #5a7d73;
+      --primary: #34d399;
+      --primary-grad: linear-gradient(135deg, #34d399, #818cf8);
+      --primary-fg: #ffffff;
+      --accent: #a78bfa;
+      --danger: #f43f5e;
+      --stage-bg: radial-gradient(circle at 50% 35%, #f0fdf9 0%, #e0e7ff 88%);
+      --grid-line: rgba(31, 58, 51, 0.12);
+      --pill-bg: rgba(255, 255, 255, 0.92);
+      --shadow: 0 8px 24px rgba(60, 140, 115, 0.11);
+    }
+    body[data-theme="neutral-oat"] {
+      /* NEUTRAL 1: Warm Oat, Linen & Kraft Paper */
+      --bg: #f6f3ee;
+      --surface: #fcfaf7;
+      --card: #ede7dd;
+      --card-hover: #e2d9cb;
+      --border: #d5c8b8;
+      --text: #383028;
+      --muted: #786b5e;
+      --primary: #b47b52;
+      --primary-grad: linear-gradient(135deg, #b47b52, #8c6239);
+      --primary-fg: #ffffff;
+      --accent: #c28e5c;
+      --danger: #dc2626;
+      --stage-bg: radial-gradient(circle at 50% 35%, #faf7f2 0%, #e6dec8 88%);
+      --grid-line: rgba(100, 82, 66, 0.15);
+      --pill-bg: rgba(252, 250, 247, 0.92);
+      --shadow: 0 8px 24px rgba(100, 80, 60, 0.1);
+    }
+    body[data-theme="neutral-stone"] {
+      /* NEUTRAL 2: Nordic Stone, Clay & Sage */
+      --bg: #f1f2f0;
+      --surface: #fafbfa;
+      --card: #e5e7e4;
+      --card-hover: #d8dcd6;
+      --border: #c5cbc2;
+      --text: #2b302c;
+      --muted: #636b64;
+      --primary: #6b8e78;
+      --primary-grad: linear-gradient(135deg, #6b8e78, #8c7a6b);
+      --primary-fg: #ffffff;
+      --accent: #a38f7e;
+      --danger: #e11d48;
+      --stage-bg: radial-gradient(circle at 50% 35%, #f7f8f6 0%, #dce0d9 88%);
+      --grid-line: rgba(43, 48, 44, 0.13);
+      --pill-bg: rgba(250, 251, 250, 0.92);
+      --shadow: 0 8px 24px rgba(60, 70, 62, 0.1);
+    }
+    body[data-theme="light-daylight"] {
+      /* LIGHT 1: Crisp Daylight Paper & Sky Studio */
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --card: #f1f5f9;
+      --card-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0ea5e9;
+      --primary-grad: linear-gradient(135deg, #0ea5e9, #6366f1);
+      --primary-fg: #ffffff;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --stage-bg: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0f2fe 88%);
+      --grid-line: rgba(15, 23, 42, 0.1);
+      --pill-bg: rgba(255, 255, 255, 0.94);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+    }
+    body[data-theme="light-sun"] {
+      /* LIGHT 2: Sunlit Lemon & Ivory Canvas */
+      --bg: #fffdf5;
+      --surface: #ffffff;
+      --card: #fef9e7;
+      --card-hover: #fdf2c9;
+      --border: #f3e1a4;
+      --text: #33290f;
+      --muted: #85713c;
+      --primary: #eab308;
+      --primary-grad: linear-gradient(135deg, #f59e0b, #ec4899);
+      --primary-fg: #ffffff;
+      --accent: #f97316;
+      --danger: #ef4444;
+      --stage-bg: radial-gradient(circle at 50% 35%, #ffffff 0%, #fef3c7 88%);
+      --grid-line: rgba(120, 90, 20, 0.12);
+      --pill-bg: rgba(255, 255, 255, 0.94);
+      --shadow: 0 8px 24px rgba(160, 120, 20, 0.09);
+    }
+    body[data-theme="dark-midnight"] {
+      /* DARK 1: Midnight Berry & Indigo Studio */
       --bg: #121324;
       --surface: #1b1d36;
       --card: #242746;
@@ -33,14 +129,52 @@
       --text: #fdf4ff;
       --muted: #b4b8da;
       --primary: #f472b6;
-      --primary-fg: #121324;
+      --primary-grad: linear-gradient(135deg, #f472b6, #818cf8);
+      --primary-fg: #ffffff;
       --accent: #fbbf24;
-      --mint: #34d399;
       --danger: #fb7185;
       --stage-bg: radial-gradient(circle at 50% 35%, #292c54 0%, #121324 85%);
       --grid-line: rgba(255, 255, 255, 0.08);
-      --pill-bg: rgba(27, 29, 54, 0.9);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --pill-bg: rgba(27, 29, 54, 0.92);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+    body[data-theme="dark-espresso"] {
+      /* DARK 2: Warm Espresso, Walnut & Amber Woodshop */
+      --bg: #181311;
+      --surface: #221b18;
+      --card: #2d231f;
+      --card-hover: #3a2d28;
+      --border: #4a3a33;
+      --text: #faf2ec;
+      --muted: #b8a396;
+      --primary: #f59e0b;
+      --primary-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+      --primary-fg: #ffffff;
+      --accent: #fbbf24;
+      --danger: #f87171;
+      --stage-bg: radial-gradient(circle at 50% 35%, #362923 0%, #16110f 85%);
+      --grid-line: rgba(250, 242, 236, 0.08);
+      --pill-bg: rgba(34, 27, 24, 0.92);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    body[data-theme="dark-forest"] {
+      /* DARK 3: Deep Forest Moss & Pine Cabin */
+      --bg: #0f1915;
+      --surface: #16241f;
+      --card: #1e3029;
+      --card-hover: #283f36;
+      --border: #335246;
+      --text: #ecfdf5;
+      --muted: #95b8aa;
+      --primary: #34d399;
+      --primary-grad: linear-gradient(135deg, #34d399, #059669);
+      --primary-fg: #ffffff;
+      --accent: #fbbf24;
+      --danger: #fb7185;
+      --stage-bg: radial-gradient(circle at 50% 35%, #233b32 0%, #0d1612 85%);
+      --grid-line: rgba(236, 253, 245, 0.08);
+      --pill-bg: rgba(22, 36, 31, 0.92);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     }
     * { box-sizing: border-box; }
     body {
@@ -80,14 +214,14 @@
       color: var(--text);
     }
     .brand-badge {
-      background: linear-gradient(135deg, #f472b6, #fb923c);
-      color: #ffffff;
+      background: var(--primary-grad);
+      color: var(--primary-fg);
       font-weight: 800;
       font-size: 0.74rem;
       padding: 4px 10px;
       border-radius: 999px;
       letter-spacing: 0.04em;
-      box-shadow: 0 3px 10px rgba(244, 114, 182, 0.35);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
     }
     .nav-pills {
       display: flex;
@@ -111,9 +245,9 @@
     }
     .nav-pill:hover { color: var(--text); transform: translateY(-1px); }
     .nav-pill.active {
-      background: linear-gradient(135deg, #f472b6, #fb7185);
-      color: #ffffff;
-      box-shadow: 0 3px 10px rgba(244, 114, 182, 0.35);
+      background: var(--primary-grad);
+      color: var(--primary-fg);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
     }
     .top-actions {
       display: flex;
@@ -138,11 +272,11 @@
     }
     .btn:hover { background: var(--card-hover); border-color: var(--primary); transform: translateY(-1px); }
     .btn-primary {
-      background: linear-gradient(135deg, #f472b6, #fb923c);
-      color: #ffffff;
+      background: var(--primary-grad);
+      color: var(--primary-fg);
       border-color: transparent;
       font-weight: 800;
-      box-shadow: 0 4px 12px rgba(244, 114, 182, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     }
     .btn-primary:hover { filter: brightness(1.05); border-color: transparent; }
     .btn-danger {
@@ -384,7 +518,25 @@
     </nav>
 
     <div class="top-actions">
-      <button id="btnThemeToggle" class="btn" onclick="toggleCuteTheme()" title="Switch Cozy Cute / Midnight Theme">🌙 Midnight</button>
+      <select id="themeSelect" onchange="setAppTheme(this.value)" class="btn" style="padding:6px 10px;cursor:pointer;" title="Choose Color Theme (Pastels, Neutrals, Lights, Darks)">
+        <optgroup label="🌸 Pastels">
+          <option value="pastel-berry" selected>🍓 Strawberry Milk (Pastel)</option>
+          <option value="pastel-mint">🍵 Matcha & Lavender (Pastel)</option>
+        </optgroup>
+        <optgroup label="🌾 Neutrals">
+          <option value="neutral-oat">🌾 Warm Oat & Kraft (Neutral)</option>
+          <option value="neutral-stone">🪨 Nordic Stone & Sage (Neutral)</option>
+        </optgroup>
+        <optgroup label="☀️ Lights">
+          <option value="light-daylight">☀️ Crisp Daylight Sky (Light)</option>
+          <option value="light-sun">🍋 Sunlit Ivory Canvas (Light)</option>
+        </optgroup>
+        <optgroup label="🌙 Darks">
+          <option value="dark-midnight">🌙 Midnight Berry (Dark)</option>
+          <option value="dark-espresso">☕ Espresso Woodshop (Dark)</option>
+          <option value="dark-forest">🌲 Deep Forest Cabin (Dark)</option>
+        </optgroup>
+      </select>
       <button id="btnUndo" class="btn" onclick="undo()" title="Undo (Ctrl+Z)" disabled style="opacity:0.45;">↶ Undo</button>
       <button id="btnRedo" class="btn" onclick="redo()" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled style="opacity:0.45;">↷ Redo</button>
       <button class="btn" onclick="exportProjectJSON()">💾 Save</button>
@@ -408,6 +560,14 @@
               <option value="wiretree">➰ Twisted Wire Bonsai Tree</option>
               <option value="snowman">⛄ Stacked Log / Yarn Snowman</option>
             </select>
+          </div>
+
+          <div class="panel-title"><span>🎨 Recolor Model Palette</span></div>
+          <div class="shape-grid">
+            <button class="btn" style="font-size:0.74rem;justify-content:center;" onclick="applyModelColorTheme('pastels')">🌸 Pastels</button>
+            <button class="btn" style="font-size:0.74rem;justify-content:center;" onclick="applyModelColorTheme('neutrals')">🌾 Neutrals</button>
+            <button class="btn" style="font-size:0.74rem;justify-content:center;" onclick="applyModelColorTheme('lights')">☀️ Lights</button>
+            <button class="btn" style="font-size:0.74rem;justify-content:center;" onclick="applyModelColorTheme('darks')">🌙 Darks</button>
           </div>
 
           <div class="panel-title"><span>Add 3D Shape Primitive</span></div>
@@ -818,12 +978,32 @@
   </footer>
 
   <script>
-    function toggleCuteTheme() {
-      document.body.classList.toggle('dark-theme');
-      const isDark = document.body.classList.contains('dark-theme');
-      const btn = document.getElementById('btnThemeToggle');
-      if (btn) btn.textContent = isDark ? '🍓 Cozy Cute' : '🌙 Midnight';
+    function setAppTheme(themeName) {
+      document.body.setAttribute('data-theme', themeName);
       draw3D();
+      drawPaperStudio();
+    }
+
+    const MODEL_COLOR_PALETTES = {
+      pastels:  ['#f472b6', '#fb923c', '#facc15', '#34d399', '#60a5fa', '#a78bfa', '#f9a8d4', '#fed7aa', '#bbf7d0', '#ddd6fe'],
+      neutrals: ['#8c6239', '#b47b52', '#d5c8b8', '#a38f7e', '#6b8e78', '#786b5e', '#c2a88e', '#5c4938', '#e2d9cb', '#9c8b7a'],
+      lights:   ['#ffffff', '#fef3c7', '#e0f2fe', '#fce7f3', '#dcfce7', '#f1f5f9', '#ffedd5', '#f3e8ff', '#fef9c3', '#e2e8f0'],
+      darks:    ['#1e293b', '#334155', '#473023', '#3b0764', '#14532d', '#7f1d1d', '#0f172a', '#451a03', '#1e1b4b', '#374151']
+    };
+
+    function applyModelColorTheme(paletteKey) {
+      const pal = MODEL_COLOR_PALETTES[paletteKey];
+      if (!pal || !sceneParts.length) return;
+      recordUndoState();
+      sceneParts.forEach((p, idx) => {
+        p.color = pal[idx % pal.length];
+      });
+      if (analyzedPaperProfile && analyzedPaperProfile.tiers) {
+        analyzedPaperProfile.tiers.forEach((t, idx) => {
+          t.hex = pal[idx % pal.length];
+        });
+      }
+      refreshStudioUI();
       drawPaperStudio();
     }
 
