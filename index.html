@@ -1548,7 +1548,7 @@
             if (tv) fVerts.push(tv);
           }
           if (fVerts.length >= 3) {
-            faces.push({ partIdx, verts: fVerts, color: baseColor, isCap: false });
+            faces.push({ partIdx, verts: fVerts, color: baseColor, isCap: false, isDenseMesh: true });
           }
         }
       }
@@ -1617,9 +1617,16 @@
         sctx.closePath();
         sctx.fillStyle = f.fill;
         sctx.fill();
-        sctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.85)' : 'rgba(15, 23, 42, 0.28)';
-        sctx.lineWidth = isSel ? 1.3 : 0.5;
-        sctx.stroke();
+        if (f.isDenseMesh) {
+          // For imported STL/OBJ meshes: seal sub-pixel triangle seams with the triangle's own shaded color (never flood micro-triangles with cyan wireframe!)
+          sctx.strokeStyle = f.fill;
+          sctx.lineWidth = 0.65;
+          sctx.stroke();
+        } else {
+          sctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.85)' : 'rgba(15, 23, 42, 0.28)';
+          sctx.lineWidth = isSel ? 1.3 : 0.5;
+          sctx.stroke();
+        }
       });
 
       // Draw Interactive 3D Transform Gizmo on Selected Part
@@ -1989,7 +1996,86 @@
       }
     }
 
-    // Parses both Binary .STL and ASCII .STL files, welds duplicate triangle vertices, auto-orients Z-up CAD exports, and normalizes to workspace inches
+    // Watertight 3D Vertex-Clustering Mesh Simplifier (Rossignac-Borrel spatial grid clustering):
+    // Instead of skipping triangles (which creates holes/confetti!), this snaps nearby micro-vertices into a 3D spatial grid and collapses only zero-area micro-triangles, keeping 100% watertight solid surfaces!
+    function simplifyMeshVertexCluster(verts, faces, targetMaxFaces = 4500) {
+      if (faces.length <= targetMaxFaces) {
+        return { verts, faces };
+      }
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < verts.length; i++) {
+        const [x, y, z] = verts[i];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+      const spanX = (maxX - minX) || 1;
+      const spanY = (maxY - minY) || 1;
+      const spanZ = (maxZ - minZ) || 1;
+      const maxSpan = Math.max(spanX, spanY, spanZ) || 1;
+
+      // Choose grid resolution (~42 to 65 cells per axis) based on targetMaxFaces so the simplified mesh stays watertight and detailed
+      const gridRes = Math.max(36, Math.min(72, Math.round(Math.sqrt(targetMaxFaces * 0.75))));
+      const cellSize = maxSpan / gridRes;
+
+      const clusterMap = new Map();
+      const newVerts = [];
+      const vertRemap = new Int32Array(verts.length);
+
+      for (let i = 0; i < verts.length; i++) {
+        const [x, y, z] = verts[i];
+        const gx = Math.floor((x - minX) / cellSize);
+        const gy = Math.floor((y - minY) / cellSize);
+        const gz = Math.floor((z - minZ) / cellSize);
+        const key = `${gx},${gy},${gz}`;
+        let cObj = clusterMap.get(key);
+        if (!cObj) {
+          cObj = { idx: newVerts.length, xSum: 0, ySum: 0, zSum: 0, count: 0 };
+          clusterMap.set(key, cObj);
+          newVerts.push([x, y, z]);
+        }
+        cObj.xSum += x;
+        cObj.ySum += y;
+        cObj.zSum += z;
+        cObj.count++;
+        vertRemap[i] = cObj.idx;
+      }
+
+      // Set each cluster vertex to the exact centroid of all vertices that fell into that cell (preserves smooth organic curvature!)
+      for (const cObj of clusterMap.values()) {
+        newVerts[cObj.idx] = [
+          cObj.xSum / cObj.count,
+          cObj.ySum / cObj.count,
+          cObj.zSum / cObj.count
+        ];
+      }
+
+      // Rebuild faces, dropping only degenerate triangles where 2+ corners merged into the same cell, and deduplicating identical faces
+      const newFaces = [];
+      const seenFaces = new Set();
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        // Triangulate polygon if > 3 verts
+        for (let k = 1; k < f.length - 1; k++) {
+          const i0 = vertRemap[f[0]];
+          const i1 = vertRemap[f[k]];
+          const i2 = vertRemap[f[k + 1]];
+          if (i0 !== i1 && i1 !== i2 && i2 !== i0) {
+            const sig = [i0, i1, i2].sort((a, b) => a - b).join(',');
+            if (!seenFaces.has(sig)) {
+              seenFaces.add(sig);
+              newFaces.push([i0, i1, i2]);
+            }
+          }
+        }
+      }
+
+      return { verts: newVerts, faces: newFaces };
+    }
+
+    // Parses both Binary .STL and ASCII .STL files, welds vertices into a watertight solid mesh, auto-detects Z-up vs Y-up, and normalizes to workspace inches
     function parseAndAddSTL(arrayBuffer, defaultName = 'Imported_STL') {
       const view = new DataView(arrayBuffer);
       const byteLen = arrayBuffer.byteLength;
@@ -2003,13 +2089,12 @@
       const expectedBinSize = 84 + triCountBin * 50;
       const isBinary = (expectedBinSize === byteLen) || (triCountBin > 0 && expectedBinSize <= byteLen && byteLen - expectedBinSize < 512);
 
-      const rawTriangles = []; // array of [[x1,y1,z1],[x2,y2,z2],[x3,y3,z3]]
+      const rawTriangles = [];
 
       if (isBinary) {
         let offset = 84;
         for (let i = 0; i < triCountBin; i++) {
           if (offset + 50 > byteLen) break;
-          // Skip 12-byte normal (3 float32), read 3 vertices (9 float32)
           const v1 = [view.getFloat32(offset + 12, true), view.getFloat32(offset + 16, true), view.getFloat32(offset + 20, true)];
           const v2 = [view.getFloat32(offset + 24, true), view.getFloat32(offset + 28, true), view.getFloat32(offset + 32, true)];
           const v3 = [view.getFloat32(offset + 36, true), view.getFloat32(offset + 40, true), view.getFloat32(offset + 44, true)];
@@ -2017,11 +2102,9 @@
           offset += 50;
         }
       } else {
-        // ASCII STL fallback
         const text = new TextDecoder('utf-8').decode(arrayBuffer);
         const vertRegex = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/gi;
-        let match;
-        let triVerts = [];
+        let match, triVerts = [];
         while ((match = vertRegex.exec(text)) !== null) {
           triVerts.push([parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3])]);
           if (triVerts.length === 3) {
@@ -2036,25 +2119,21 @@
         return;
       }
 
-      // Decimate ultra-dense 3D-print STL meshes (e.g. 50,000+ triangles) down to ~1,800 triangles for smooth 60fps 2D Canvas shading
-      const maxTris = 1800;
-      const stride = rawTriangles.length > maxTris ? Math.ceil(rawTriangles.length / maxTris) : 1;
-
-      // Weld vertices and convert STL Z-up (standard 3D printing convention) to Y-up (3D viewer convention: X, Z, -Y)
+      // First weld ALL triangles without skipping any!
       const vertMap = new Map();
-      const uniqueVerts = [];
-      const faces = [];
+      let uniqueVerts = [];
+      let faces = [];
 
-      for (let i = 0; i < rawTriangles.length; i += stride) {
+      for (let i = 0; i < rawTriangles.length; i++) {
         const tri = rawTriangles[i];
         const fIdxs = [];
         for (let k = 0; k < 3; k++) {
-          // Convert Z-up CAD/Slicer coordinates (x, y, z) -> Y-up viewer coordinates (x, z, -y)
+          // Standard 3D printing STL is Z-up (x, y, z) -> convert to Y-up viewer (x, z, -y)
           const vx = tri[k][0];
           const vy = tri[k][2];
           const vz = -tri[k][1];
           if (isNaN(vx) || isNaN(vy) || isNaN(vz)) continue;
-          const key = `${vx.toFixed(3)},${vy.toFixed(3)},${vz.toFixed(3)}`;
+          const key = `${vx.toFixed(4)},${vy.toFixed(4)},${vz.toFixed(4)}`;
           let vIdx = vertMap.get(key);
           if (vIdx === undefined) {
             vIdx = uniqueVerts.length;
@@ -2070,7 +2149,11 @@
 
       if (uniqueVerts.length < 3 || faces.length === 0) return;
 
-      // Compute bounding box & normalize into [-0.5, +0.5] local coordinates
+      // Now run Watertight 3D Vertex-Clustering Simplification if the mesh has > 4,500 triangles (zero holes!)
+      const simplified = simplifyMeshVertexCluster(uniqueVerts, faces, 4500);
+      uniqueVerts = simplified.verts;
+      faces = simplified.faces;
+
       let minX = Infinity, minY = Infinity, minZ = Infinity;
       let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
       for (const [x, y, z] of uniqueVerts) {
@@ -2082,8 +2165,7 @@
       const rawW = Math.max(maxX - minX, maxZ - minZ) || 1;
       const rawH = (maxY - minY) || 1;
       const maxSpan = Math.max(rawW, rawH) || 1;
-      // Scale into comfortable ~6.5 inch craft workspace size
-      const scaleToInches = (maxSpan > 16 || maxSpan < 1.5) ? (6.5 / maxSpan) : 1.0;
+      const scaleToInches = (maxSpan > 16 || maxSpan < 1.5) ? (7.0 / maxSpan) : 1.0;
       const diamInches = +Math.max(0.5, rawW * scaleToInches).toFixed(2);
       const lenInches = +Math.max(0.5, rawH * scaleToInches).toFixed(2);
 
@@ -2184,11 +2266,9 @@
         let gMinX = Infinity, gMinY = Infinity, gMinZ = Infinity;
         let gMaxX = -Infinity, gMaxY = -Infinity, gMaxZ = -Infinity;
 
-        // Optional stride decimation if a single group has thousands of faces so 2D canvas stays 60fps
-        const stride = grp.faces.length > maxFacesPerGroup ? Math.ceil(grp.faces.length / maxFacesPerGroup) : 1;
-        const localFaces = [];
-
-        for (let fi = 0; fi < grp.faces.length; fi += stride) {
+        // Read all faces in this .OBJ group (no stride-skipping so there are never holes!)
+        let localFaces = [];
+        for (let fi = 0; fi < grp.faces.length; fi++) {
           const f = grp.faces[fi];
           const mappedFace = [];
           for (let k = 0; k < f.length; k++) {
@@ -2197,7 +2277,6 @@
             if (!gv) continue;
             let lVi = usedMap.get(gVi);
             if (lVi === undefined) {
-              // Convert to workspace coordinates centered around origin
               const wx = (gv[0] - sceneCenter[0]) * globalScale;
               const wy = (gv[1] - sceneCenter[1]) * globalScale;
               const wz = (gv[2] - sceneCenter[2]) * globalScale;
@@ -2215,14 +2294,18 @@
 
         if (localVerts.length < 3 || localFaces.length === 0) return;
 
+        // Watertight vertex-clustering simplification if high-poly .OBJ
+        const simplifiedObj = simplifyMeshVertexCluster(localVerts, localFaces, maxFacesPerGroup);
+        const finalLocalVerts = simplifiedObj.verts;
+        localFaces = simplifiedObj.faces;
+
         const cx = +((gMinX + gMaxX) / 2).toFixed(2);
         const cy = +((gMinY + gMaxY) / 2).toFixed(2);
         const cz = +((gMinZ + gMaxZ) / 2).toFixed(2);
         const spanXZ = Math.max(0.4, Math.max(gMaxX - gMinX, gMaxZ - gMinZ));
         const spanY = Math.max(0.4, gMaxY - gMinY);
 
-        // Normalize localVerts into [-0.5, +0.5] so the Diam (Width) and Len (Height) sliders & Scale Gizmo work seamlessly!
-        const normVerts = localVerts.map(v => [
+        const normVerts = finalLocalVerts.map(v => [
           +((v[0] - cx) / spanXZ).toFixed(4),
           +((v[1] - cy) / spanY).toFixed(4),
           +((v[2] - cz) / spanXZ).toFixed(4)
