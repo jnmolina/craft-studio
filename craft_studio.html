@@ -2713,7 +2713,7 @@
     }
 
     // =========================================================================
-    // MODULE 3: UNIVERSAL SWATCH PICKER, THREAD/PAINT CONVERTER & LOD PATTERN GENERATOR
+    // MODULE 3: UNIVERSAL SWATCH PICKER, CIE LAB (DELTA-E) THREAD/PAINT CONVERTER & LOD PATTERN GENERATOR
     // =========================================================================
     const patternCanvas = document.getElementById('patternCanvas');
     const pctx = patternCanvas.getContext('2d');
@@ -2722,27 +2722,91 @@
     let lastCellGeom = { margin: 26, cellW: 14, cellH: 14, gridW: 38, gridH: 38 };
     let selectedSwatch = null;
 
-    // Universal Cross-Brand Thread & Artist Paint Database (AllThreads + Coolors + Artist Pigments)
+    // CIE L*a*b* (D65 Standard Illuminant) Conversion & Perceptual Delta-E Engine
+    function rgbToLab(r, g, b) {
+      let rl = r / 255, gl = g / 255, bl = b / 255;
+      rl = rl > 0.04045 ? Math.pow((rl + 0.055) / 1.055, 2.4) : rl / 12.92;
+      gl = gl > 0.04045 ? Math.pow((gl + 0.055) / 1.055, 2.4) : gl / 12.92;
+      bl = bl > 0.04045 ? Math.pow((bl + 0.055) / 1.055, 2.4) : bl / 12.92;
+
+      const x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+      const y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750) / 1.00000;
+      const z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+
+      const f = t => (t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116));
+      const fx = f(x), fy = f(y), fz = f(z);
+      return {
+        L: (116 * fy) - 16,
+        a: 500 * (fx - fy),
+        b: 200 * (fy - fz)
+      };
+    }
+
+    function deltaE76(lab1, lab2) {
+      const dL = lab1.L - lab2.L;
+      const da = lab1.a - lab2.a;
+      const db = lab1.b - lab2.b;
+      return Math.sqrt(dL * dL + da * da + db * db);
+    }
+
+    // Expanded 42-Shade Universal Cross-Brand Thread & Artist Paint Spectrum (DMC, Anchor, Madeira, Sulky, Watercolor, Acrylic, Oil)
     const UNIVERSAL_SWATCHES = [
-      { id: 1,  hex: '#141619', r: 20,  g: 22,  b: 25,  sym: '■', name: 'Jet Black',         dmc: 'DMC 310',   anchor: 'Anchor 403',  madeira: 'Madeira 2400', sulky: 'Sulky 1005', watercolor: 'Ivory Black (PBk9)',         acrylic: 'Mars Black (PBk11)',          oil: 'Ivory Black + touch Ultramarine', mix: '100% Black' },
-      { id: 2,  hex: '#F8F9FA', r: 248, g: 249, b: 250, sym: '·', name: 'Snow White',        dmc: 'DMC Blanc', anchor: 'Anchor 2',    madeira: 'Madeira 2401', sulky: 'Sulky 1001', watercolor: 'Chinese White (PW4)',         acrylic: 'Titanium White (PW6)',        oil: 'Titanium / Flake White',          mix: '100% Titanium White' },
-      { id: 3,  hex: '#C62828', r: 198, g: 40,  b: 40,  sym: '♥', name: 'Crimson Red',       dmc: 'DMC 321',   anchor: 'Anchor 47',   madeira: 'Madeira 0505', sulky: 'Sulky 1147', watercolor: 'Pyrrol Scarlet (PR255)',      acrylic: 'Cadmium Red Medium (PR108)',  oil: 'Cadmium Red + touch Alizarin',    mix: '85% Magenta + 15% Yellow' },
-      { id: 4,  hex: '#871923', r: 135, g: 25,  b: 35,  sym: '▲', name: 'Deep Garnet',       dmc: 'DMC 815',   anchor: 'Anchor 43',   madeira: 'Madeira 0513', sulky: 'Sulky 1190', watercolor: 'Alizarin Crimson (PR83)',     acrylic: 'Quinacridone Crimson (PR19)', oil: 'Alizarin Crimson + Burnt Umber',  mix: '75% Crimson + 25% Burnt Umber' },
-      { id: 5,  hex: '#E65100', r: 230, g: 81,  b: 0,   sym: '◈', name: 'Burnt Tangerine',   dmc: 'DMC 946',   anchor: 'Anchor 332',  madeira: 'Madeira 0206', sulky: 'Sulky 1184', watercolor: 'Transparent Orange (PO71)',   acrylic: 'Cadmium Orange (PO20)',       oil: 'Cadmium Orange + Cad Red Light',  mix: '55% Yellow + 45% Red' },
-      { id: 6,  hex: '#F5AF23', r: 245, g: 175, b: 35,  sym: '★', name: 'Golden Marigold',   dmc: 'DMC 742',   anchor: 'Anchor 303',  madeira: 'Madeira 0114', sulky: 'Sulky 1124', watercolor: 'New Gamboge / Indian Yellow', acrylic: 'Hansa Yellow Deep (PY65)',    oil: 'Cadmium Yellow Deep + Ochre',     mix: '85% Primary Yellow + 15% Red' },
-      { id: 7,  hex: '#FDE047', r: 253, g: 224, b: 71,  sym: '☀', name: 'Lemon Sun',         dmc: 'DMC 444',   anchor: 'Anchor 290',  madeira: 'Madeira 0105', sulky: 'Sulky 1023', watercolor: 'Lemon Yellow (PY175)',        acrylic: 'Cadmium Yellow Light (PY35)', oil: 'Lemon Yellow + Titanium White',   mix: '90% Yellow + 10% White' },
-      { id: 8,  hex: '#965F37', r: 150, g: 95,  b: 55,  sym: '●', name: 'Warm Chestnut',     dmc: 'DMC 434',   anchor: 'Anchor 310',  madeira: 'Madeira 2011', sulky: 'Sulky 1057', watercolor: 'Burnt Sienna (PBr7)',         acrylic: 'Burnt Sienna (PBr7)',         oil: 'Burnt Sienna + Yellow Ochre',     mix: '60% Orange + 25% Blue + 15% White' },
-      { id: 9,  hex: '#CD965F', r: 205, g: 150, b: 95,  sym: '○', name: 'Tan Oak Ochre',     dmc: 'DMC 436',   anchor: 'Anchor 363',  madeira: 'Madeira 2013', sulky: 'Sulky 1128', watercolor: 'Raw Sienna / Yellow Ochre',   acrylic: 'Yellow Oxide (PY42)',         oil: 'Yellow Ochre + Titanium White',   mix: '65% Yellow Ochre + 35% White' },
-      { id: 10, hex: '#583826', r: 88,  g: 56,  b: 38,  sym: '◆', name: 'Dark Bark Umber',   dmc: 'DMC 838',   anchor: 'Anchor 380',  madeira: 'Madeira 2005', sulky: 'Sulky 1131', watercolor: 'Burnt Umber (PBr7)',          acrylic: 'Raw Umber Dark (PBr7)',       oil: 'Burnt Umber + Ultramarine',       mix: '70% Burnt Umber + 30% Ultramarine' },
-      { id: 11, hex: '#EBD0A8', r: 235, g: 208, b: 168, sym: '◇', name: 'Birch Parchment',   dmc: 'DMC 738',   anchor: 'Anchor 361',  madeira: 'Madeira 2102', sulky: 'Sulky 1082', watercolor: 'Naples Yellow (PBr24)',       acrylic: 'Unbleached Titanium',         oil: 'Titanium White + touch Raw Sienna',mix: '85% White + 15% Raw Sienna' },
-      { id: 12, hex: '#1B6937', r: 27,  g: 105, b: 55,  sym: '♣', name: 'Forest Pine Green', dmc: 'DMC 699',   anchor: 'Anchor 923',  madeira: 'Madeira 1308', sulky: 'Sulky 1051', watercolor: 'Viridian / Phthalo Green',    acrylic: 'Hooker’s Green Hue',          oil: 'Phthalo Green + Burnt Sienna',    mix: '65% Phthalo Blue + 35% Yellow' },
-      { id: 13, hex: '#4CA852', r: 76,  g: 168, b: 82,  sym: '✦', name: 'Meadow Leaf Green', dmc: 'DMC 702',   anchor: 'Anchor 226',  madeira: 'Madeira 1305', sulky: 'Sulky 1277', watercolor: 'Sap Green (PG36/PY110)',      acrylic: 'Permanent Green Light',       oil: 'Sap Green + Cadmium Yellow',      mix: '55% Yellow + 35% Blue + 10% White' },
-      { id: 14, hex: '#2D62A8', r: 45,  g: 98,  b: 168, sym: '✚', name: 'Cobalt Delft Blue', dmc: 'DMC 798',   anchor: 'Anchor 131',  madeira: 'Madeira 0907', sulky: 'Sulky 1200', watercolor: 'Cobalt Blue (PB28)',          acrylic: 'Cobalt / Ultramarine Blue',   oil: 'French Ultramarine + White',      mix: '80% Ultramarine + 20% White' },
-      { id: 15, hex: '#1E293B', r: 30,  g: 41,  b: 59,  sym: '▣', name: 'Indigo Midnight',   dmc: 'DMC 823',   anchor: 'Anchor 152',  madeira: 'Madeira 1008', sulky: 'Sulky 1243', watercolor: 'Indigo / Payne’s Grey',       acrylic: 'Payne’s Grey (PBk6/PB15)',    oil: 'Prussian Blue + Ivory Black',     mix: '70% Ultramarine + 30% Black' },
-      { id: 16, hex: '#A2CDEE', r: 162, g: 205, b: 238, sym: '×', name: 'Cerulean Sky',      dmc: 'DMC 827',   anchor: 'Anchor 160',  madeira: 'Madeira 0901', sulky: 'Sulky 1152', watercolor: 'Cerulean Blue (PB35)',        acrylic: 'Cerulean Blue + White',       oil: 'Cerulean Blue + Titanium White',  mix: '75% White + 25% Phthalo Blue' },
-      { id: 17, hex: '#C34E84', r: 195, g: 78,  b: 132, sym: '✿', name: 'Quinacridone Rose', dmc: 'DMC 3607',  anchor: 'Anchor 87',   madeira: 'Madeira 0707', sulky: 'Sulky 1117', watercolor: 'Quinacridone Rose (PV19)',    acrylic: 'Quinacridone Magenta',        oil: 'Permanent Rose + Titanium White', mix: '70% Magenta + 30% White' },
-      { id: 18, hex: '#7C3AED', r: 124, g: 58,  b: 237, sym: '❖', name: 'Dioxazine Violet',  dmc: 'DMC 552',   anchor: 'Anchor 99',   madeira: 'Madeira 0804', sulky: 'Sulky 1122', watercolor: 'Imperial Purple / Dioxazine', acrylic: 'Dioxazine Purple (PV23)',     oil: 'Ultramarine + Quinacridone Rose', mix: '55% Ultramarine + 45% Magenta' }
+      // Neutrals, Blacks, Whites & Grays
+      { id: 1,  hex: '#141619', r: 20,  g: 22,  b: 25,  sym: '■', name: 'Jet Black',            dmc: 'DMC 310',   anchor: 'Anchor 403',  madeira: 'Madeira 2400', sulky: 'Sulky 1005', watercolor: 'Ivory Black (PBk9)',            acrylic: 'Mars Black (PBk11)',            oil: 'Ivory Black + touch Ultramarine', mix: '100% Black' },
+      { id: 2,  hex: '#F8F9FA', r: 248, g: 249, b: 250, sym: '·', name: 'Snow White',           dmc: 'DMC Blanc', anchor: 'Anchor 2',    madeira: 'Madeira 2401', sulky: 'Sulky 1001', watercolor: 'Chinese White (PW4)',            acrylic: 'Titanium White (PW6)',          oil: 'Titanium / Flake White',          mix: '100% Titanium White' },
+      { id: 3,  hex: '#FFFDF2', r: 255, g: 253, b: 242, sym: '▫', name: 'Winter White / Ecru',  dmc: 'DMC B5200', anchor: 'Anchor 1',    madeira: 'Madeira 2402', sulky: 'Sulky 1002', watercolor: 'Titanium Buff (PW6:1)',          acrylic: 'Titan Buff / Warm White',       oil: 'Warm White + touch Naples Yellow',mix: '96% White + 4% Yellow Ochre' },
+      { id: 4,  hex: '#CBD5E1', r: 203, g: 213, b: 225, sym: '▤', name: 'Pearl Ash Gray',       dmc: 'DMC 415',   anchor: 'Anchor 398',  madeira: 'Madeira 1804', sulky: 'Sulky 1327', watercolor: 'Davy’s Gray (PBk19)',            acrylic: 'Neutral Gray N7',               oil: 'Titanium White + Ivory Black',    mix: '82% White + 15% Black + 3% Blue' },
+      { id: 5,  hex: '#64748B', r: 100, g: 116, b: 139, sym: '▥', name: 'Pewter Slate Gray',    dmc: 'DMC 317',   anchor: 'Anchor 400',  madeira: 'Madeira 1714', sulky: 'Sulky 1166', watercolor: 'Payne’s Grey Light',             acrylic: 'Neutral Gray N5',               oil: 'Ultramarine + Burnt Sienna + Wht',mix: '50% White + 35% Black + 15% Blue' },
+      // Reds, Corals & Pinks
+      { id: 6,  hex: '#C62828', r: 198, g: 40,  b: 40,  sym: '♥', name: 'Christmas Crimson',    dmc: 'DMC 321',   anchor: 'Anchor 47',   madeira: 'Madeira 0505', sulky: 'Sulky 1147', watercolor: 'Pyrrol Scarlet (PR255)',         acrylic: 'Cadmium Red Medium (PR108)',    oil: 'Cadmium Red + touch Alizarin',    mix: '85% Magenta + 15% Yellow' },
+      { id: 7,  hex: '#E53935', r: 229, g: 57,  b: 53,  sym: '♦', name: 'Bright Geranium Red',  dmc: 'DMC 666',   anchor: 'Anchor 46',   madeira: 'Madeira 0210', sulky: 'Sulky 1147', watercolor: 'Vermilion / Pyrrol Red (PR254)', acrylic: 'Naphthol Red Light (PR112)',    oil: 'Cadmium Red Light',               mix: '75% Red + 25% Yellow' },
+      { id: 8,  hex: '#871923', r: 135, g: 25,  b: 35,  sym: '▲', name: 'Deep Garnet Red',      dmc: 'DMC 815',   anchor: 'Anchor 43',   madeira: 'Madeira 0513', sulky: 'Sulky 1190', watercolor: 'Alizarin Crimson (PR83)',        acrylic: 'Quinacridone Crimson (PR19)',   oil: 'Alizarin Crimson + Burnt Umber',  mix: '75% Crimson + 25% Burnt Umber' },
+      { id: 9,  hex: '#FB7185', r: 251, g: 113, b: 133, sym: '❀', name: 'Watermelon Coral',     dmc: 'DMC 3706',  anchor: 'Anchor 35',   madeira: 'Madeira 0404', sulky: 'Sulky 1188', watercolor: 'Opera Pink + Scarlet',           acrylic: 'Cadmium Red + Titanium White',  oil: 'Permanent Rose + Cad Yellow + Wht',mix: '55% Red + 35% White + 10% Yellow' },
+      { id: 10, hex: '#F472B6', r: 244, g: 114, b: 182, sym: '✿', name: 'Carnations Rose Pink', dmc: 'DMC 603',   anchor: 'Anchor 62',   madeira: 'Madeira 0702', sulky: 'Sulky 1115', watercolor: 'Opera Rose (PR122/BV10)',        acrylic: 'Quinacridone Magenta + White',  oil: 'Quinacridone Rose + White',       mix: '60% Magenta + 40% White' },
+      { id: 11, hex: '#FBCFE8', r: 251, g: 207, b: 232, sym: '❁', name: 'Baby Blush Petal',     dmc: 'DMC 818',   anchor: 'Anchor 23',   madeira: 'Madeira 0501', sulky: 'Sulky 1017', watercolor: 'Potter’s Pink / Rose Madder',    acrylic: 'Portrait Pink / Light Magenta', oil: 'Titanium White + touch Rose',     mix: '88% White + 12% Magenta' },
+      { id: 12, hex: '#C34E84', r: 195, g: 78,  b: 132, sym: '✾', name: 'Antique Plum Rose',    dmc: 'DMC 3607',  anchor: 'Anchor 87',   madeira: 'Madeira 0707', sulky: 'Sulky 1117', watercolor: 'Quinacridone Rose (PV19)',       acrylic: 'Quinacridone Violet',           oil: 'Permanent Rose + White',          mix: '70% Magenta + 25% White + 5% Blue' },
+      // Oranges, Peaches & Terracottas
+      { id: 13, hex: '#E65100', r: 230, g: 81,  b: 0,   sym: '◈', name: 'Burnt Tangerine',      dmc: 'DMC 946',   anchor: 'Anchor 332',  madeira: 'Madeira 0206', sulky: 'Sulky 1184', watercolor: 'Transparent Pyrrol Orange',      acrylic: 'Cadmium Orange (PO20)',         oil: 'Cadmium Orange + Cad Red Light',  mix: '55% Yellow + 45% Red' },
+      { id: 14, hex: '#FB923C', r: 251, g: 146, b: 60,  sym: '◉', name: 'Apricot Pumpkin',      dmc: 'DMC 741',   anchor: 'Anchor 304',  madeira: 'Madeira 0203', sulky: 'Sulky 1065', watercolor: 'Cadmium Orange Hue',             acrylic: 'Pyrrole Orange + White',        oil: 'Cadmium Orange + Yellow + White', mix: '65% Yellow + 25% Red + 10% White' },
+      { id: 15, hex: '#FED7AA', r: 254, g: 215, b: 170, sym: '◌', name: 'Soft Peach Nectar',    dmc: 'DMC 3856',  anchor: 'Anchor 311',  madeira: 'Madeira 0305', sulky: 'Sulky 1019', watercolor: 'Brilliant Orange + White',       acrylic: 'Unbleached Titanium + Orange',  oil: 'Flake White + Cadmium Orange',    mix: '80% White + 14% Yellow + 6% Red' },
+      { id: 16, hex: '#C2410C', r: 194, g: 65,  b: 12,  sym: '▼', name: 'Terracotta Spice',     dmc: 'DMC 920',   anchor: 'Anchor 339',  madeira: 'Madeira 0311', sulky: 'Sulky 1181', watercolor: 'Venetian Red / Indian Red',      acrylic: 'Red Oxide (PR101)',             oil: 'Terra Rosa / Burnt Sienna + Red', mix: '55% Red + 30% Yellow + 15% Umber' },
+      // Yellows & Golds
+      { id: 17, hex: '#F5AF23', r: 245, g: 175, b: 35,  sym: '★', name: 'Golden Marigold',      dmc: 'DMC 742',   anchor: 'Anchor 303',  madeira: 'Madeira 0114', sulky: 'Sulky 1124', watercolor: 'New Gamboge / Indian Yellow',    acrylic: 'Hansa Yellow Deep (PY65)',      oil: 'Cadmium Yellow Deep + Ochre',     mix: '85% Primary Yellow + 15% Red' },
+      { id: 18, hex: '#FACC15', r: 250, g: 204, b: 21,  sym: '☆', name: 'Canary Topaz Yellow',  dmc: 'DMC 973',   anchor: 'Anchor 297',  madeira: 'Madeira 0106', sulky: 'Sulky 1024', watercolor: 'Hansa Yellow Medium (PY97)',     acrylic: 'Cadmium Yellow Medium (PY35)',  oil: 'Cadmium Yellow Medium',           mix: '95% Yellow + 5% Orange' },
+      { id: 19, hex: '#FDE047', r: 253, g: 224, b: 71,  sym: '☀', name: 'Lemon Sunburst',       dmc: 'DMC 444',   anchor: 'Anchor 290',  madeira: 'Madeira 0105', sulky: 'Sulky 1023', watercolor: 'Lemon Yellow (PY175)',           acrylic: 'Cadmium Yellow Light (PY35)',   oil: 'Lemon Yellow + Titanium White',   mix: '90% Yellow + 10% White' },
+      { id: 20, hex: '#FEF3C7', r: 254, g: 243, b: 199, sym: '☼', name: 'Buttercream Vanilla',  dmc: 'DMC 745',   anchor: 'Anchor 300',  madeira: 'Madeira 0101', sulky: 'Sulky 1061', watercolor: 'Naples Yellow Light',            acrylic: 'Titanium White + Hansa Yellow', oil: 'Titanium White + Lemon Yellow',   mix: '88% White + 12% Yellow' },
+      // Browns, Woods, Tans & Earth
+      { id: 21, hex: '#965F37', r: 150, g: 95,  b: 55,  sym: '●', name: 'Warm Chestnut Wood',   dmc: 'DMC 434',   anchor: 'Anchor 310',  madeira: 'Madeira 2011', sulky: 'Sulky 1057', watercolor: 'Burnt Sienna (PBr7)',            acrylic: 'Burnt Sienna (PBr7)',           oil: 'Burnt Sienna + Yellow Ochre',     mix: '60% Orange + 25% Blue + 15% White' },
+      { id: 22, hex: '#CD965F', r: 205, g: 150, b: 95,  sym: '○', name: 'Tan Oak Ochre',        dmc: 'DMC 436',   anchor: 'Anchor 363',  madeira: 'Madeira 2013', sulky: 'Sulky 1128', watercolor: 'Raw Sienna / Yellow Ochre',      acrylic: 'Yellow Oxide (PY42)',           oil: 'Yellow Ochre + Titanium White',   mix: '65% Yellow Ochre + 35% White' },
+      { id: 23, hex: '#7C5844', r: 124, g: 88,  b: 68,  sym: '◐', name: 'Walnut Timber Brown',  dmc: 'DMC 433',   anchor: 'Anchor 358',  madeira: 'Madeira 2009', sulky: 'Sulky 1058', watercolor: 'Raw Umber (PBr7)',               acrylic: 'Raw Umber (PBr7)',              oil: 'Raw Umber + Burnt Sienna',        mix: '50% Burnt Umber + 35% Ochre + 15% Wht' },
+      { id: 24, hex: '#583826', r: 88,  g: 56,  b: 38,  sym: '◆', name: 'Dark Bark Coffee',     dmc: 'DMC 838',   anchor: 'Anchor 380',  madeira: 'Madeira 2005', sulky: 'Sulky 1131', watercolor: 'Burnt Umber (PBr7)',             acrylic: 'Burnt Umber Dark',              oil: 'Burnt Umber + Ultramarine',       mix: '70% Burnt Umber + 30% Ultramarine' },
+      { id: 25, hex: '#3B2316', r: 59,  g: 35,  b: 22,  sym: '❖', name: 'Espresso Mocha Bean',  dmc: 'DMC 3371',  anchor: 'Anchor 382',  madeira: 'Madeira 2004', sulky: 'Sulky 1131', watercolor: 'Van Dyke Brown / Sepia',         acrylic: 'Burnt Umber + Mars Black',      oil: 'Van Dyke Brown + Ivory Black',    mix: '65% Burnt Umber + 35% Black' },
+      { id: 26, hex: '#EBD0A8', r: 235, g: 208, b: 168, sym: '◇', name: 'Birch Parchment',      dmc: 'DMC 738',   anchor: 'Anchor 361',  madeira: 'Madeira 2102', sulky: 'Sulky 1082', watercolor: 'Naples Yellow (PBr24)',          acrylic: 'Unbleached Titanium',           oil: 'Titanium White + Raw Sienna',     mix: '85% White + 15% Raw Sienna' },
+      // Greens, Mints & Olives
+      { id: 27, hex: '#1B6937', r: 27,  g: 105, b: 55,  sym: '♣', name: 'Forest Pine Green',    dmc: 'DMC 699',   anchor: 'Anchor 923',  madeira: 'Madeira 1308', sulky: 'Sulky 1051', watercolor: 'Viridian / Phthalo Green',       acrylic: 'Hooker’s Green Hue',            oil: 'Phthalo Green + Burnt Sienna',    mix: '65% Phthalo Blue + 35% Yellow' },
+      { id: 28, hex: '#14532D', r: 20,  g: 83,  b: 45,  sym: '♠', name: 'Deep Hunter Holly',    dmc: 'DMC 890',   anchor: 'Anchor 218',  madeira: 'Madeira 1314', sulky: 'Sulky 1175', watercolor: 'Perylene Green (PBk31)',         acrylic: 'Phthalo Green + Burnt Umber',   oil: 'Viridian + Ivory Black',          mix: '60% Phthalo Green + 40% Burnt Umber' },
+      { id: 29, hex: '#4CA852', r: 76,  g: 168, b: 82,  sym: '✦', name: 'Meadow Kelly Green',   dmc: 'DMC 702',   anchor: 'Anchor 226',  madeira: 'Madeira 1305', sulky: 'Sulky 1277', watercolor: 'Sap Green (PG36/PY110)',         acrylic: 'Permanent Green Light',         oil: 'Sap Green + Cadmium Yellow',      mix: '55% Yellow + 35% Blue + 10% White' },
+      { id: 30, hex: '#84CC16', r: 132, g: 204, b: 22,  sym: '✧', name: 'Chartreuse Moss',      dmc: 'DMC 907',   anchor: 'Anchor 255',  madeira: 'Madeira 1302', sulky: 'Sulky 1177', watercolor: 'Green Gold (PY129)',             acrylic: 'Green Gold / Lime Green',       oil: 'Lemon Yellow + Viridian',         mix: '75% Yellow + 25% Phthalo Blue' },
+      { id: 31, hex: '#6B8E78', r: 107, g: 142, b: 120, sym: '☘', name: 'Eucalyptus Sage',      dmc: 'DMC 3816',  anchor: 'Anchor 876',  madeira: 'Madeira 1611', sulky: 'Sulky 1272', watercolor: 'Terre Verte (PG23)',             acrylic: 'Chromium Oxide Green + White',  oil: 'Terre Verte + Titanium White',    mix: '45% Green + 35% White + 20% Umber' },
+      { id: 32, hex: '#A7F3D0', r: 167, g: 243, b: 208, sym: '❈', name: 'Seafoam Matcha Mint',  dmc: 'DMC 955',   anchor: 'Anchor 203',  madeira: 'Madeira 1201', sulky: 'Sulky 1094', watercolor: 'Cobalt Teal Blue + White',       acrylic: 'Light Aqua / Mint Green',       oil: 'Viridian + Titanium White',       mix: '80% White + 14% Phthalo Green + 6% Ylw' },
+      // Blues, Teals & Aquas
+      { id: 33, hex: '#0D9488', r: 13,  g: 148, b: 136, sym: '♒', name: 'Peacock Teal',         dmc: 'DMC 3848',  anchor: 'Anchor 188',  madeira: 'Madeira 1112', sulky: 'Sulky 1095', watercolor: 'Cobalt Turquoise (PB36)',        acrylic: 'Teal / Phthalo Turquoise',      oil: 'Phthalo Blue + Viridian + White', mix: '45% Blue + 35% Green + 20% White' },
+      { id: 34, hex: '#38BDF8', r: 56,  g: 189, b: 248, sym: '≈', name: 'Turquoise Lagoon',     dmc: 'DMC 3844',  anchor: 'Anchor 433',  madeira: 'Madeira 1104', sulky: 'Sulky 1093', watercolor: 'Manganese Blue Hue',             acrylic: 'Cerulean Blue Chromium',        oil: 'Manganese Blue + White',          mix: '55% White + 40% Cyan/Phthalo + 5% Grn' },
+      { id: 35, hex: '#A2CDEE', r: 162, g: 205, b: 238, sym: '×', name: 'Powder Sky Blue',      dmc: 'DMC 827',   anchor: 'Anchor 160',  madeira: 'Madeira 0901', sulky: 'Sulky 1152', watercolor: 'Cerulean Blue (PB35)',           acrylic: 'Cerulean Blue + White',         oil: 'Cerulean Blue + Titanium White',  mix: '75% White + 25% Phthalo Blue' },
+      { id: 36, hex: '#2D62A8', r: 45,  g: 98,  b: 168, sym: '✚', name: 'Cobalt Delft Blue',    dmc: 'DMC 798',   anchor: 'Anchor 131',  madeira: 'Madeira 0907', sulky: 'Sulky 1200', watercolor: 'Cobalt Blue (PB28)',             acrylic: 'Cobalt / Ultramarine Blue',     oil: 'French Ultramarine + White',      mix: '80% Ultramarine + 20% White' },
+      { id: 37, hex: '#1D4ED8', r: 29,  g: 78,  b: 216, sym: '╬', name: 'Royal Sapphire Blue',  dmc: 'DMC 797',   anchor: 'Anchor 132',  madeira: 'Madeira 0908', sulky: 'Sulky 1199', watercolor: 'French Ultramarine (PB29)',      acrylic: 'Ultramarine Blue (PB29)',       oil: 'Ultramarine Blue Pure',           mix: '92% Ultramarine + 8% White' },
+      { id: 38, hex: '#1E293B', r: 30,  g: 41,  b: 59,  sym: '▣', name: 'Indigo Midnight Navy', dmc: 'DMC 823',   anchor: 'Anchor 152',  madeira: 'Madeira 1008', sulky: 'Sulky 1243', watercolor: 'Indigo / Payne’s Grey',          acrylic: 'Payne’s Grey (PBk6/PB15)',      oil: 'Prussian Blue + Ivory Black',     mix: '70% Ultramarine + 30% Black' },
+      // Purples, Violets & Lavenders
+      { id: 39, hex: '#7C3AED', r: 124, g: 58,  b: 237, sym: '⬟', name: 'Amethyst Violet',      dmc: 'DMC 552',   anchor: 'Anchor 99',   madeira: 'Madeira 0804', sulky: 'Sulky 1122', watercolor: 'Imperial Purple / Dioxazine',    acrylic: 'Dioxazine Purple (PV23)',       oil: 'Ultramarine + Quinacridone Rose', mix: '55% Ultramarine + 45% Magenta' },
+      { id: 40, hex: '#A78BFA', r: 167, g: 139, b: 250, sym: '⬡', name: 'Wisteria Lavender',    dmc: 'DMC 209',   anchor: 'Anchor 109',  madeira: 'Madeira 0802', sulky: 'Sulky 1193', watercolor: 'Ultramarine Violet (PV15)',      acrylic: 'Prism Violet + Titanium White', oil: 'Cobalt Violet + Titanium White',  mix: '50% White + 30% Blue + 20% Magenta' },
+      { id: 41, hex: '#DDD6FE', r: 221, g: 214, b: 254, sym: '⎔', name: 'Lilac Mist Cloud',     dmc: 'DMC 211',   anchor: 'Anchor 108',  madeira: 'Madeira 0801', sulky: 'Sulky 1254', watercolor: 'Lavender (PW6/PV15)',            acrylic: 'Light Violet / Lilac',          oil: 'Titanium White + touch Violet',   mix: '84% White + 10% Blue + 6% Magenta' },
+      { id: 42, hex: '#4C1D95', r: 76,  g: 29,  b: 149, sym: '⬢', name: 'Eggplant Aubergine',   dmc: 'DMC 550',   anchor: 'Anchor 102',  madeira: 'Madeira 0714', sulky: 'Sulky 1122', watercolor: 'Carbazole Violet Deep',          acrylic: 'Dioxazine Purple Deep',         oil: 'Dioxazine Purple + Ivory Black',  mix: '50% Blue + 40% Magenta + 10% Black' }
     ];
+
+    // Pre-calculate CIE L*a*b* coordinates for all 42 Universal Swatches at startup
+    UNIVERSAL_SWATCHES.forEach(sw => {
+      sw.lab = rgbToLab(sw.r, sw.g, sw.b);
+    });
 
     function applyLODPreset(preset) {
       const gw = document.getElementById('inpGridW');
@@ -2837,13 +2901,22 @@
       reader.readAsDataURL(file);
     }
 
+    // CIE L*a*b* (Delta-E) Perceptual Matcher
     function nearestSwatch(r, g, b, allowedPalette) {
-      let best = allowedPalette[0], bestDist = Infinity;
+      const targetLab = rgbToLab(r, g, b);
+      let best = allowedPalette[0], bestDE = Infinity;
       for (const c of allowedPalette) {
-        const d = (r - c.r) ** 2 * 0.3 + (g - c.g) ** 2 * 0.59 + (b - c.b) ** 2 * 0.11;
-        if (d < bestDist) { bestDist = d; best = c; }
+        const de = deltaE76(targetLab, c.lab);
+        if (de < bestDE) { bestDE = de; best = c; }
       }
       return best;
+    }
+
+    function rankSwatchesByLab(r, g, b) {
+      const targetLab = rgbToLab(r, g, b);
+      return UNIVERSAL_SWATCHES
+        .map(sw => ({ sw, de: deltaE76(targetLab, sw.lab) }))
+        .sort((a, b) => a.de - b.de);
     }
 
     function formatSwatchLabel(sw, brandMode) {
@@ -2857,29 +2930,41 @@
       return `${sw.dmc} | ${sw.anchor} | ${sw.watercolor.split(' (')[0]}`;
     }
 
-    function showSwatchInConverter(sw, customHex = null) {
+    function showSwatchInConverter(sw, customHex = null, deScore = 0, runnersUp = []) {
       selectedSwatch = sw;
       const card = document.getElementById('universalMatchCard');
       if (!card || !sw) return;
       const dispHex = customHex || sw.hex;
       const lum = sw.r * 0.299 + sw.g * 0.587 + sw.b * 0.114;
+      const matchPct = Math.max(60, Math.min(100, +(100 - deScore * 1.1).toFixed(1)));
+      const alts = runnersUp.length ? runnersUp : rankSwatchesByLab(sw.r, sw.g, sw.b).slice(1, 4);
+
       card.innerHTML = `
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px;padding-bottom:6px;border-bottom:1px solid var(--border);">
-          <div style="width:36px;height:36px;border-radius:7px;background:${dispHex};border:1px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-weight:800;color:${lum > 145 ? '#111' : '#fff'};">
-            #${sw.id}
+          <div style="display:flex;border-radius:8px;overflow:hidden;border:1.5px solid var(--border);flex-shrink:0;">
+            <div title="Input Color (${dispHex})" style="width:22px;height:36px;background:${dispHex};"></div>
+            <div title="Closest DMC Match (${sw.hex})" style="width:32px;height:36px;background:${sw.hex};display:flex;align-items:center;justify-content:center;font-weight:800;color:${lum > 145 ? '#111' : '#fff'};">
+              #${sw.id}
+            </div>
           </div>
           <div>
-            <div style="font-weight:700;color:var(--text);font-size:0.84rem;">${sw.name} (${sw.hex})</div>
-            <div style="color:var(--primary);font-size:0.72rem;">Closest Universal Match • Symbol ${sw.sym} / Paint #${sw.id}</div>
+            <div style="font-weight:800;color:var(--text);font-size:0.84rem;">${sw.name} (${sw.hex})</div>
+            <div style="color:var(--primary);font-weight:700;font-size:0.72rem;">
+              CIE L*a*b* Match: ${matchPct}% (ΔE = ${deScore.toFixed(1)}) • Symbol ${sw.sym}
+            </div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:92px 1fr;gap:3px 8px;">
-          <span style="color:var(--muted);">🧵 DMC / Anchor:</span><span style="color:var(--text);font-weight:600;">${sw.dmc}  •  ${sw.anchor}</span>
+          <span style="color:var(--muted);">🧵 DMC / Anchor:</span><span style="color:var(--text);font-weight:700;">${sw.dmc}  •  ${sw.anchor}</span>
           <span style="color:var(--muted);">✨ Madeira/Sulky:</span><span>${sw.madeira}  •  ${sw.sulky}</span>
-          <span style="color:var(--muted);">💧 Watercolor:</span><span style="color:#7dd3fc;">${sw.watercolor}</span>
-          <span style="color:var(--muted);">🖌️ Acrylic Paint:</span><span style="color:#fde047;">${sw.acrylic}</span>
-          <span style="color:var(--muted);">🖼️ Oil Paint:</span><span style="color:#fca5a5;">${sw.oil}</span>
-          <span style="color:var(--muted);">🎨 Mixing Ratio:</span><span style="color:#86efac;">${sw.mix}</span>
+          <span style="color:var(--muted);">💧 Watercolor:</span><span style="color:var(--primary);font-weight:600;">${sw.watercolor}</span>
+          <span style="color:var(--muted);">🖌️ Acrylic Paint:</span><span>${sw.acrylic}</span>
+          <span style="color:var(--muted);">🖼️ Oil Paint:</span><span>${sw.oil}</span>
+          <span style="color:var(--muted);">🎨 Mixing Ratio:</span><span style="font-weight:600;">${sw.mix}</span>
+        </div>
+        <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+          <span style="color:var(--muted);font-size:0.71rem;font-weight:700;">Top Substitutes:</span>
+          ${alts.map(a => `<button class="btn" style="padding:2px 7px;font-size:0.7rem;" onclick="showSwatchInConverter(UNIVERSAL_SWATCHES.find(x=>x.id===${a.sw.id}))" title="ΔE = ${a.de.toFixed(1)}"><span style="width:9px;height:9px;border-radius:50%;background:${a.sw.hex};display:inline-block;"></span>${a.sw.dmc}</button>`).join('')}
         </div>
       `;
     }
@@ -2889,8 +2974,8 @@
       if (h.length !== 6) return;
       const n = parseInt(h, 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      const match = nearestSwatch(r, g, b, UNIVERSAL_SWATCHES);
-      showSwatchInConverter(match, '#' + h.toUpperCase());
+      const ranked = rankSwatchesByLab(r, g, b);
+      showSwatchInConverter(ranked[0].sw, '#' + h.toUpperCase(), ranked[0].de, ranked.slice(1, 4));
     }
 
     function searchUniversalThread(q) {
