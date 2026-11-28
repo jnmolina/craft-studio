@@ -590,7 +590,11 @@
             <button class="btn" style="font-size:0.74rem;justify-content:center;" onclick="applyModelColorTheme('darks')">🌙 Darks</button>
           </div>
 
-          <div class="panel-title"><span>Add 3D Shape Primitive</span></div>
+          <div class="panel-title">
+            <span>Add 3D Shape Primitive</span>
+            <button class="btn" style="padding:2px 8px;font-size:0.71rem;border-color:var(--primary);color:var(--primary);" onclick="document.getElementById('importObjInput').click()" title="Import any Wavefront .OBJ 3D model">📥 Load .OBJ</button>
+          </div>
+          <input id="importObjInput" type="file" accept=".obj" style="display:none" onchange="importOBJFile(event)" />
           <div class="shape-grid">
             <button class="btn" onclick="addPrimitive('cylinder')">+ Log / Cylinder</button>
             <button class="btn" onclick="addPrimitive('box')">+ Box / Cube</button>
@@ -633,7 +637,8 @@
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setGizmoMode('scale')" id="btnGizmoScale" title="Scale Gizmo (Shortcut: R)">⤢ Scale (R)</button>
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="snapToGround()" title="Drop part to ground">⬇ Drop</button>
               <button class="btn" style="padding:3px 7px;font-size:0.74rem;" onclick="setCamera(-0.65, 0.25)">Reset Cam</button>
-              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportOBJ()">.OBJ</button>
+              <button class="btn" style="padding:3px 8px;font-size:0.74rem;" onclick="document.getElementById('importObjInput').click()" title="Load a 3D .OBJ file into the scene">📥 Load .OBJ</button>
+              <button class="btn btn-primary" style="padding:3px 8px;font-size:0.74rem;" onclick="exportOBJ()" title="Export scene to .OBJ">📤 Export .OBJ</button>
             </div>
           </div>
 
@@ -1386,6 +1391,9 @@
             lines.push(`${i + 1}. ${p.name} (Triangle Prism Net): 3 rectangular panels (${p.diam}" × ${p.len}") + 2 equilateral end triangles + 5 glue tabs.`);
           } else if (p.type === 'box') {
             lines.push(`${i + 1}. ${p.name} (Box Net): Cross net with 4 walls (${p.diam}" × ${p.len}") + 2 caps (${p.diam}" × ${p.diam}") + 7 glue tabs.`);
+          } else if (p.type === 'mesh') {
+            const fCnt = p.meshFaces ? p.meshFaces.length : 0;
+            lines.push(`${i + 1}. ${p.name} (Imported 3D .OBJ Mesh): Bounding size Ø${p.diam}" W × ${p.len}" H (${fCnt} polygons). Unfold facets in Pepakura/Blender or assemble from layered slices.`);
           } else {
             const circ = (p.diam * Math.PI).toFixed(2);
             lines.push(`${i + 1}. ${p.name} (Rolled Tube Net): Rectangle ${circ}" W × ${p.len}" H + 0.4" overlap seam tab + 2 circle end caps.`);
@@ -1525,6 +1533,21 @@
             const v0 = (j / 8) * Math.PI * 2, v1 = ((j + 1) / 8) * Math.PI * 2;
             const pt = (u, v) => toWorld({ x: (R + tubeR * Math.cos(v)) * Math.cos(u), y: tubeR * Math.sin(v), z: (R + tubeR * Math.cos(v)) * Math.sin(u) });
             faces.push({ partIdx, verts: [pt(u0,v0), pt(u1,v0), pt(u1,v1), pt(u0,v1)], color: baseColor, isCap: false });
+          }
+        }
+      } else if (part.type === 'mesh' && Array.isArray(part.meshVerts) && Array.isArray(part.meshFaces)) {
+        // Custom imported Wavefront .OBJ mesh! Normalized local coordinates in [-0.5, 0.5] scaled by diam (X/Z) and len (Y)
+        const sx = part.diam, sy = part.len, sz = part.diam;
+        const transformedVerts = part.meshVerts.map(v => toWorld({ x: v[0] * sx, y: v[1] * sy, z: v[2] * sz }));
+        for (let i = 0; i < part.meshFaces.length; i++) {
+          const fIdxs = part.meshFaces[i];
+          const fVerts = [];
+          for (let k = 0; k < fIdxs.length; k++) {
+            const tv = transformedVerts[fIdxs[k]];
+            if (tv) fVerts.push(tv);
+          }
+          if (fVerts.length >= 3) {
+            faces.push({ partIdx, verts: fVerts, color: baseColor, isCap: false });
           }
         }
       }
@@ -1914,6 +1937,152 @@
       a.href = URL.createObjectURL(new Blob([obj], { type: 'text/plain' }));
       a.download = 'craftstudio_model.obj';
       a.click();
+    }
+
+    // Wavefront .OBJ File Importer: Parses v, f, o/g groups, auto-scales large/tiny models to craft workspace inches, and decimates ultra-dense meshes for smooth 60fps canvas rendering
+    function importOBJFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        parseAndAddOBJ(ev.target.result, file.name.replace(/\.obj$/i, ''));
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function parseAndAddOBJ(objText, defaultName = 'Imported_OBJ') {
+      const globalVerts = [];
+      const groups = [];
+      let currentGroup = { name: defaultName, faces: [] };
+
+      const lines = objText.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line || line.startsWith('#')) continue;
+        const parts = line.split(/\s+/);
+        const cmd = parts[0];
+
+        if (cmd === 'v' && parts.length >= 4) {
+          const x = parseFloat(parts[1]), y = parseFloat(parts[2]), z = parseFloat(parts[3]);
+          if (!isNaN(x) && !isNaN(y) && !isNaN(z)) {
+            globalVerts.push([x, y, z]);
+          }
+        } else if ((cmd === 'o' || cmd === 'g') && parts.length >= 2) {
+          const gName = parts.slice(1).join(' ').replace(/^Part_\d+_/i, '').replace(/_/g, ' ');
+          if (currentGroup.faces.length > 0) {
+            groups.push(currentGroup);
+          }
+          currentGroup = { name: gName || defaultName, faces: [] };
+        } else if (cmd === 'f' && parts.length >= 4) {
+          const faceIdxs = [];
+          for (let k = 1; k < parts.length; k++) {
+            const rawIdx = parseInt(parts[k].split('/')[0], 10);
+            if (!isNaN(rawIdx)) {
+              const vIdx = rawIdx > 0 ? rawIdx - 1 : globalVerts.length + rawIdx;
+              if (vIdx >= 0) faceIdxs.push(vIdx);
+            }
+          }
+          if (faceIdxs.length >= 3) {
+            currentGroup.faces.push(faceIdxs);
+          }
+        }
+      }
+      if (currentGroup.faces.length > 0) groups.push(currentGroup);
+      if (globalVerts.length === 0 || groups.length === 0) {
+        alert('No valid 3D vertices/faces found in this .OBJ file.');
+        return;
+      }
+
+      // Compute overall scene bounding box so we can normalize arbitrary .OBJ units (mm, cm, meters) into our ~8-inch craft workspace
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < globalVerts.length; i++) {
+        const [x, y, z] = globalVerts[i];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+      const totalSpan = Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1;
+      const sceneCenter = [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2];
+      // If the imported model is huge (>22 units) or tiny (<1.5 units), auto-scale so overall model is ~8 inches tall/wide
+      const globalScale = (totalSpan > 22 || totalSpan < 1.5) ? (8.0 / totalSpan) : 1.0;
+
+      recordUndoState();
+      const palette = ['#f472b6', '#fb923c', '#38bdf8', '#34d399', '#a78bfa', '#facc15', '#8a624a', '#f87171'];
+      const maxFacesPerGroup = Math.max(300, Math.floor(2400 / groups.length));
+
+      groups.forEach((grp, gIdx) => {
+        // Collect unique vertices used by this group & compute local bounding box
+        const usedMap = new Map();
+        const localVerts = [];
+        let gMinX = Infinity, gMinY = Infinity, gMinZ = Infinity;
+        let gMaxX = -Infinity, gMaxY = -Infinity, gMaxZ = -Infinity;
+
+        // Optional stride decimation if a single group has thousands of faces so 2D canvas stays 60fps
+        const stride = grp.faces.length > maxFacesPerGroup ? Math.ceil(grp.faces.length / maxFacesPerGroup) : 1;
+        const localFaces = [];
+
+        for (let fi = 0; fi < grp.faces.length; fi += stride) {
+          const f = grp.faces[fi];
+          const mappedFace = [];
+          for (let k = 0; k < f.length; k++) {
+            const gVi = f[k];
+            const gv = globalVerts[gVi];
+            if (!gv) continue;
+            let lVi = usedMap.get(gVi);
+            if (lVi === undefined) {
+              // Convert to workspace coordinates centered around origin
+              const wx = (gv[0] - sceneCenter[0]) * globalScale;
+              const wy = (gv[1] - sceneCenter[1]) * globalScale;
+              const wz = (gv[2] - sceneCenter[2]) * globalScale;
+              if (wx < gMinX) gMinX = wx; if (wx > gMaxX) gMaxX = wx;
+              if (wy < gMinY) gMinY = wy; if (wy > gMaxY) gMaxY = wy;
+              if (wz < gMinZ) gMinZ = wz; if (wz > gMaxZ) gMaxZ = wz;
+              lVi = localVerts.length;
+              localVerts.push([wx, wy, wz]);
+              usedMap.set(gVi, lVi);
+            }
+            mappedFace.push(lVi);
+          }
+          if (mappedFace.length >= 3) localFaces.push(mappedFace);
+        }
+
+        if (localVerts.length < 3 || localFaces.length === 0) return;
+
+        const cx = +((gMinX + gMaxX) / 2).toFixed(2);
+        const cy = +((gMinY + gMaxY) / 2).toFixed(2);
+        const cz = +((gMinZ + gMaxZ) / 2).toFixed(2);
+        const spanXZ = Math.max(0.4, Math.max(gMaxX - gMinX, gMaxZ - gMinZ));
+        const spanY = Math.max(0.4, gMaxY - gMinY);
+
+        // Normalize localVerts into [-0.5, +0.5] so the Diam (Width) and Len (Height) sliders & Scale Gizmo work seamlessly!
+        const normVerts = localVerts.map(v => [
+          +((v[0] - cx) / spanXZ).toFixed(4),
+          +((v[1] - cy) / spanY).toFixed(4),
+          +((v[2] - cz) / spanXZ).toFixed(4)
+        ]);
+
+        sceneParts.push({
+          name: grp.name.slice(0, 28),
+          type: 'mesh',
+          diam: +spanXZ.toFixed(2),
+          len: +spanY.toFixed(2),
+          bevel: 0,
+          x: cx,
+          y: cy,
+          z: cz,
+          rx: 0,
+          ry: 0,
+          rz: 0,
+          color: palette[(sceneParts.length + gIdx) % palette.length],
+          meshVerts: normVerts,
+          meshFaces: localFaces
+        });
+      });
+
+      selectedIdx = sceneParts.length - 1;
+      refreshStudioUI();
     }
 
     // =========================================================================
